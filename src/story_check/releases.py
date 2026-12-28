@@ -166,12 +166,12 @@ def _copies_folder(book, rec):
 def copies(book, rec):
     """Where the files of a release or preview are kept outside this computer, oldest entry first."""
     out = []
-    for path in sorted(_copies_folder(book, rec).glob("*.json"), key=lambda p: int(p.stem)):
+    for path in sorted(_copies_folder(book, rec).glob("*.json")):
         entry = _read(path)
         if not isinstance(entry, dict) or not {"at", "holds", "note", "date"} <= entry.keys() or entry["holds"] not in HOLDS:
             raise ReleaseError(f"{path} is damaged: put it back from a copy, or delete it and write the place down again")
         out.append(entry)
-    return out
+    return sorted(out, key=lambda c: c["date"])
 
 
 def add_copy(book, rec, *, at, date, holds="all", note=""):
@@ -181,9 +181,10 @@ def add_copy(book, rec, *, at, date, holds="all", note=""):
     if holds == "other" and not note.strip():
         raise ReleaseError("say in the note what is kept there")
     _check_places(book, [at])
-    number = max((int(p.stem) for p in _copies_folder(book, rec).glob("*.json")), default=0) + 1
     entry = {"format": FORMAT, "at": at, "holds": holds, "note": note, "date": str(_date(date))}
-    _write_new(_copies_folder(book, rec) / f"{number}.json", entry, f"copy {number}")
+    # named after what it says, so that two computers that add a place each never take the same name
+    name = f"{entry['date']}-{hashlib.sha256(json.dumps(entry, sort_keys=True).encode()).hexdigest()[:10]}"
+    _write_new(_copies_folder(book, rec) / f"{name}.json", entry, f"the copy at {at}")
     return copies(book, rec)
 
 
@@ -227,7 +228,7 @@ def _write_new(path, rec, name):
     try:
         write_json(path, rec, new=True)
     except FileExistsError:
-        raise ReleaseError(f"{name} was recorded in the meantime") from None
+        raise ReleaseError(f"{name} is recorded already") from None
 
 
 def _date(value):

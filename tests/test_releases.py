@@ -167,7 +167,13 @@ class Releases(unittest.TestCase):
 
     def test_a_damaged_copy_is_named_and_a_failed_one_does_not_ask_for_a_second_record(self):
         rec, bk = self.record(copies=["the blue disk"]), self.edition()[0]
-        (self.root / "books/long-candle/releases/storybook/copies/release-1/1.json").write_text('{"at": "x"}')
+        there = self.root / "books/long-candle/releases/storybook/copies/release-1"
+        stray = there / "1 (conflicted copy).json"
+        stray.write_text(next(there.glob("*.json")).read_text().replace("blue", "red"))
+        self.assertEqual({c["at"] for c in releases.copies(bk, rec)}, {"the blue disk", "the red disk"})
+        with self.assertRaisesRegex(releases.ReleaseError, "recorded already"):
+            releases.add_copy(bk, rec, at="the blue disk", date=rec["date"])
+        stray.write_text('{"at": "x"}')
         with self.assertRaisesRegex(releases.ReleaseError, "damaged"):
             releases.copies(bk, rec)
         with mock.patch.object(releases, "add_copy", side_effect=OSError("disk full")), self.assertRaisesRegex(releases.ReleaseError, "do not record it again"):
