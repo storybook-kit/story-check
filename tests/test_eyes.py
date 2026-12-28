@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from story_check import bible, book, picture, words
+from story_check import bible, book, eyes, picture, words
 from test_checks import FIXTURES, cli, copy_of
 
 STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
@@ -60,6 +60,61 @@ class Asking(unittest.TestCase):
         code, out, _ = cli("-s", root, "gate", "long-candle/good")
         self.assertEqual(code, 1)
         self.assertIn("not looked at since the last change", out)
+
+
+    def test_an_answer_of_the_wrong_shape_is_refused_and_not_kept(self):
+        for wrong in ('{"answer": null}', '{"answer": {}}', '{"answer": {"panels": [{"panel": "one"}]}}'):
+            root = copy_of(self, "drawn")
+            looks = root / "books/long-candle/good/looks"
+            for f in looks.iterdir():
+                f.unlink()
+            (root / "wrong.json").write_text(wrong)
+            with agent(root / "wrong.json"):
+                code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
+            self.assertEqual((code, list(looks.iterdir())), (2, []), wrong)
+            self.assertIn("picture-1: answer", err)
+
+    def test_a_kept_answer_that_cannot_be_read_is_asked_again(self):
+        root = copy_of(self, "drawn")
+        (root / "books/long-candle/good/looks/picture-2.json").write_text("{")
+        _, out, _ = cli("-s", root, "plan", "long-candle/good")
+        self.assertIn("long-candle/good picture-2", out)
+
+    def test_the_agent_is_not_given_files_outside_its_folder(self):
+        with mock.patch("subprocess.run", return_value=mock.Mock(stdout='{"structured_output": {}}', returncode=0)) as run:
+            eyes._claude("Look.", "/somewhere", {}, "m", "low")
+        self.assertNotIn("--allowedTools", run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs["cwd"], "/somewhere")
+
+    def test_a_story_without_a_date_can_be_compared_too(self):
+        root = copy_of(self, "drawn")
+        (root / "books/long-candle/book.toml").write_text('story = "unknown"\n')
+        characters = root / "bible/characters.toml"
+        characters.write_text(characters.read_text().replace('name = "Nib"', 'name = "Nib"\napproved = "sheets/nib-small.png"'))
+        with agent(FIXTURES / "nothing-wrong.json"):
+            code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
+        self.assertNotEqual(code, 2, err)
+
+
+class Gate(unittest.TestCase):
+    def test_open_for_the_good_edition(self):
+        code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/good")
+        self.assertEqual((code, out), (0, "long-candle/good may be exported.\n"))
+
+    def test_closed_while_a_story_break_is_open(self):
+        code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/faulty")
+        self.assertEqual(code, 1)
+        self.assertIn("open: 3: candle measures", out)
+
+    def test_closed_by_the_text_and_by_a_page_without_a_row(self):
+        root = copy_of(self, "drawn")
+        code, out, _ = cli("-s", root, "gate", "warm-evening/first")
+        self.assertEqual(code, 1)
+        self.assertIn("open in the text", out)
+        state = root / "books/long-candle/good/state.toml"
+        text = state.read_text()
+        state.write_text(text[:text.rindex("[[picture]]")])
+        self.assertIn("page 5 has a picture file and no row", cli("-s", root, "gate", "long-candle/good")[1])
 
 
 class Drawn(unittest.TestCase):

@@ -7,22 +7,15 @@ why it replaces the last one) comes in as `made`.
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 
 from .book import sha256
 from .findings import page_of, place_key
+from .store import FORMAT, write_json
 
 MADE = ("tool", "model", "prompt", "references", "sheets", "edits", "date", "rights", "why")
 FILE = re.compile(r"^(?P<page>.+)\.v(?P<n>\d+)\.json$")
-
-
-def _write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False, default=str) + "\n")
-    os.replace(tmp, path)
 
 
 def load(edition):
@@ -61,7 +54,7 @@ def write(bible, book, edition, page, made=None, findings=()):
     before = load(edition).get(page, [])
     same = before[-1] if before and before[-1]["sha256"] == digest else None
     rows = [r for r in edition.pictures if page_of(r["at"]) == page]
-    rec = {"page": page, "version": same["version"] if same else len(before) + 1, "series": bible.name, "book": book.id, "edition": edition.id,
+    rec = {"format": FORMAT, "page": page, "version": same["version"] if same else len(before) + 1, "series": bible.name, "book": book.id, "edition": edition.id,
            "kind": edition.kind, "file": str(edition.pages[page].name), "sha256": digest,
            "world": {"date": story.get("date"), "season": story.get("season"), "home": story.get("home"), "stages": story.get("stage", {}),
                      "volume": story.get("volume")},
@@ -72,7 +65,7 @@ def write(bible, book, edition, page, made=None, findings=()):
         rec["replaces"] = {"version": before[-1]["version"], "sha256": before[-1]["sha256"], "why": made.get("why", "")}
     elif same and "replaces" in same:
         rec["replaces"] = same["replaces"]
-    _write(edition.folder / "pictures" / f"{page}.v{rec['version']}.json", rec)
+    write_json(edition.folder / "pictures" / f"{page}.v{rec['version']}.json", rec)
     return rec
 
 

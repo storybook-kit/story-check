@@ -10,5 +10,10 @@ if not answers:
     sys.exit(0)
 with open(answers) as f:
     known = json.load(f)
-kind = next(k for k in known if k in ask["schema"]["properties"])
+if "answer" in known:       # said to every question, whatever it asks
+    print(json.dumps(known))
+    sys.exit(0)
+kind = next((k for k in known if k in ask["schema"]["properties"]), None)
+if kind is None:
+    sys.exit(f"{answers} has no answer for a question about {', '.join(ask['schema']['properties'])}")
 print(json.dumps({"answer": known[kind], "cost_usd": 0.5}))

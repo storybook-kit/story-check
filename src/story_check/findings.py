@@ -4,11 +4,11 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
-import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .bible import GRADES
+from .store import write_json
 
 OPEN, REPAIRED, DECLINED = "open", "repaired", "declined"
 
@@ -99,7 +99,4 @@ class Ledger:
         return ranked(r for r in self.records.values() if r["status"] == status)
 
     def save(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"findings": ranked(self.records.values())}, indent=1, ensure_ascii=False) + "\n")
-        os.replace(tmp, self.path)
+        write_json(self.path, {"findings": ranked(self.records.values())})

@@ -22,7 +22,7 @@ BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3
     repair: Draw candle at 0.4 or smaller.
 ```
 
-Exit codes: 0 nothing open, 1 something is open, 2 could not run. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent.
+Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exits 0 when nothing is open yet and pages are still to be looked at; it says how many (`due` in the JSON). Only `gate` answers whether a book is safe to export. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent.
 
 ## The checkers
 
@@ -38,7 +38,7 @@ Exit codes: 0 nothing open, 1 something is open, 2 could not run. `--json` print
 
 **The agent never sees the state table.** It gets the names and looks of what the bible knows, and neutral questions such as "at which end are the steps highest?". It reports what is drawn, and the program compares. An agent that is told what to find tends to find it.
 
-The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
+The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. `claude` runs in a temporary folder that holds copies of the pages it is asked about, and may read only there; your own command sets its own limits. An answer that does not have the asked shape is refused and not kept. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
 
 Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY.
 
@@ -79,6 +79,18 @@ In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the 
 ## Records and releases
 
 `record` writes a JSON file for each version of a page: its place in the story world, what it shows, how it was made (`--made FILE` from the painter), and how it was checked. `find` searches them: `--has blue-door`, `--stage nib:small`, `--sheet FILE`, or `--stale` for pictures made from a sheet that has been replaced.
+
+```sh
+story-check -s SERIES record BOOK/EDITION --made made.json
+story-check -s SERIES find --has blue-door --stage nib:small
+story-check -s SERIES release record BOOK/EDITION --kind first --channel shop --date 2026-01-10 --approved-by Ann --note "The first edition." --why "It is ready."
+story-check -s SERIES release case BOOK/EDITION --out case.html
+story-check -s SERIES release list BOOK/PRODUCT          # and check
+story-check -s SERIES release compare BOOK/PRODUCT --old 1 --new 2
+story-check -s SERIES release access BOOK/PRODUCT --bought 1
+```
+
+A product is what a buyer buys: `[edition] product` in state.toml, or the edition's kind. File names are kept from the series' folder where the file lies in it, so a release can be checked on another computer.
 
 `release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. A release is never rewritten. `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
 

@@ -64,7 +64,8 @@ def check(bible, book, edition, answers):
     for (checker, name, page), answer in answers.items():
         rows = [r["at"] for r in edition.pictures if page_of(r["at"]) == page]
         story = bible.stories.get(book.story, {})
-        entry = (bible.stage_on(name, story["date"]) or bible.characters[name]) if checker == "likeness" else bible.places[name]
+        stage = bible.stage_on(name, story["date"]) if checker == "likeness" and "date" in story else None
+        entry = stage or (bible.characters if checker == "likeness" else bible.places)[name]
         # one finding for each part of the design in each panel, however many words the agent spends on it
         parts = {}
         for d in answer["differences"]:

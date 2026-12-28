@@ -17,7 +17,8 @@ bible/facts.toml        what is true, who said it, what is made up
 books/<id>/story.md     the approved text
 books/<id>/<edition>/state.toml       one row for each picture
 books/<id>/<edition>/pictures/*.json  one record for each picture
-books/<id>/<edition>/findings.json, runs/, releases/
+books/<id>/<edition>/findings.json, looks/, pictures/
+books/<id>/releases/<product>/<n>.json
 ```
 
 Every rule has `id`, `source` and `date`. `source = "owner"` wins over every other source; among owner rules the latest date wins. A rule can say that it may be broken on purpose (`may_bend = true`, for "either is fine"); the picture then keeps the reason. When a rule changes, the pages that were checked against its old text are due again.
@@ -89,13 +90,13 @@ An agent that is told what to find tends to find it. So the agent with eyes neve
 
 A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or it is `declined` with a reason and a name.
 
-`story-check gate` refuses export while a BREAKS is open **or a page has not been looked at since it changed**. Each run stores the hashes of the pages, rules and sheets it used; only what changed is looked at again. Without `--eyes` nothing is spent; `--plan` prints how many agent calls a run would make.
+`story-check gate` refuses export while a BREAKS is open **or a page has not been looked at since it changed**. Each run stores the hashes of the pages, rules and sheets it used; only what changed is looked at again. Without `--eyes` nothing is spent; `story-check plan` lists the questions a run with `--eyes` would ask.
 
 ## Orders, editions and releases
 
 **Two orders, kept apart.** Story order comes from dates in the timeline. A series says whether volumes go by story time, by release, or do not exist. Release order is the number within the volume, with date and edition. The volume on a cover, its name on the back cover and the list of stories by volume are checked against the story's date and the stage in the pictures.
 
-**A release** has a number, date, channel, exact files with hashes, the version of each picture and text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page.
+**A release** has a number, date, channel, exact files with hashes, the version of each picture's record, the hash of the text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page.
 
 | | Correction | New edition |
 |---|---|---|

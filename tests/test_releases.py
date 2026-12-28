@@ -49,10 +49,10 @@ class Releases(unittest.TestCase):
 
     def test_a_changed_file_is_noticed(self):
         rec = self.record()
-        self.assertEqual(releases.problems(rec), [])
+        self.assertEqual(releases.problems(rec, self.root), [])
         page = self.root / "books/long-candle/good/2.png"
         page.write_bytes(b"other")
-        self.assertEqual(len(releases.problems(rec)), 1)
+        self.assertEqual(len(releases.problems(rec, self.root)), 1)
 
     def test_what_a_buyer_may_open(self):
         done = [{"number": 1, "edition": 1}, {"number": 2, "edition": 1}, {"number": 3, "edition": 2}]
@@ -74,8 +74,36 @@ class Releases(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("5 changed", out)
         self.assertEqual(case.read_text().count("<img"), 10)
-        code, out, _ = cli("-s", self.root, "release", "access", "long-candle/storybook", "--bought", 1)
+        code, out, _ = cli("-s", self.root, "--json", "release", "access", "long-candle/storybook", "--bought", 1)
         self.assertEqual((code, json.loads(out)["may_open"]), (0, [1]))
+        self.assertEqual(cli("-s", self.root, "release", "record", "long-candle/good", "--kind", "new-edition", *common)[0], 0)
+        code, out, _ = cli("-s", self.root, "--json", "release", "list", "long-candle/storybook")
+        self.assertEqual((code, [r["number"] for r in json.loads(out)["releases"]]), (0, [1, 2]))
+        code, out, _ = cli("-s", self.root, "release", "compare", "long-candle/storybook", "--old", 1, "--new", 2)
+        self.assertEqual((code, out.splitlines()[0]), (0, "changed: 1, 2, 3, 4, 5"))
+        self.assertEqual(cli("-s", self.root, "release", "compare", "long-candle/storybook", "--old", 1, "--new", 9)[0], 2)
+        self.assertEqual(cli("-s", self.root, "release", "check", "long-candle/storybook")[0], 0)
+        (self.root / "books/long-candle/good/2.png").unlink()
+        (self.root / "books/long-candle/good/state.toml").unlink()
+        code, out, _ = cli("-s", self.root, "--json", "release", "check", "long-candle/storybook")
+        self.assertEqual((code, json.loads(out)["problems"]), (1, {"2": [f"{self.root.resolve()}/books/long-candle/good/2.png is gone"]}))
+
+    def test_a_bad_date_and_a_missing_file_are_named(self):
+        with self.assertRaisesRegex(releases.ReleaseError, "'soon', not YYYY-MM-DD"):
+            self.record(date="soon")
+        code, _, err = cli("-s", self.root, "record", "long-candle/good", "--made", self.root / "no.json")
+        self.assertEqual(code, 2)
+        self.assertIn("--made", err)
+
+    def test_a_release_holds_on_another_computer(self):
+        rec = self.record(files=[self.root / "books/long-candle/story.md"])
+        self.assertEqual((rec["pages"]["2"]["file"], rec["files"][0]["file"]), ("books/long-candle/good/2.png", "books/long-candle/story.md"))
+        self.assertEqual(releases.problems(rec, copy_of(self, "drawn")), [])
+
+    def test_a_release_names_the_version_of_each_picture(self):
+        cli("-s", self.root, "record", "long-candle/good", "--page", "3")
+        rec = self.record()
+        self.assertEqual((rec["pages"]["3"]["version"], rec["pages"]["2"]["version"]), (1, None))
 
 
 class Records(unittest.TestCase):
@@ -109,6 +137,12 @@ class Records(unittest.TestCase):
         self.assertEqual(pages(stale=True), [])
         (self.root / "sheets/nib-small.png").write_bytes(b"new design")
         self.assertEqual(pages(stale=True), ["3"])
+
+    def test_command_line(self):
+        code, out, _ = cli("-s", self.root, "record", "long-candle/good")
+        self.assertEqual((code, len(out.splitlines())), (0, 5))
+        code, out, _ = cli("-s", self.root, "find", "--has", "stream")
+        self.assertEqual((code, out.splitlines()[-1]), (0, "2 pictures"))
 
     def test_a_made_file_with_an_unknown_name_is_refused(self):
         with self.assertRaisesRegex(ValueError, "unknown in made: colour"):

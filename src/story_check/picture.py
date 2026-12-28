@@ -128,7 +128,7 @@ def measured(bible, seen):
     """Each prop's size against its ruler in one panel, where both can be measured: {prop: size}."""
     out = {}
     for t in seen["things"]:
-        ruler = bible.props[t["what"]].get("against")
+        ruler = bible.props.get(t["what"], {}).get("against")
         who = [c for c in seen["characters"] if c["who"] == ruler]
         if not ruler or len(who) != 1 or not t["whole"] or t["depth"] != "same" or not who[0]["whole"] or who[0]["pose"] not in UPRIGHT:
             continue

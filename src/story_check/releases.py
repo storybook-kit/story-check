@@ -12,8 +12,10 @@ import json
 import os
 from pathlib import Path
 
+from . import records
 from .book import sha256
 from .findings import place_key
+from .store import FORMAT, located, portable, write_json
 
 KINDS = ("first", "correction", "new-edition")
 CHANNELS = ("shelf", "print", "ebook", "shop", "film")
@@ -26,6 +28,11 @@ KDP_RULE = "KDP: a page count that changes by more than 10% needs a new edition 
 
 class ReleaseError(Exception):
     """The release cannot be recorded as asked."""
+
+
+def root(entry):
+    """The series' folder of a book or an edition."""
+    return next(p.parent for p in entry.folder.resolve().parents if p.name == "books")
 
 
 def folder(book, product):
@@ -42,7 +49,13 @@ def product_of(edition):
 
 
 def pages(edition):
-    return {p: {"file": str(f), "sha256": sha256(f)} for p, f in sorted(edition.pages.items(), key=lambda kv: place_key(kv[0]))}
+    """Each page's file and hash, and the version of its picture record where there is one."""
+    kept, out = records.load(edition), {}
+    for page, path in sorted(edition.pages.items(), key=lambda kv: place_key(kv[0])):
+        digest = sha256(path)
+        version = next((r["version"] for r in reversed(kept.get(page, [])) if r["sha256"] == digest), None)
+        out[page] = {"file": portable(path, root(edition)), "sha256": digest, "version": version}
+    return out
 
 
 def differences(old, new):
@@ -60,7 +73,6 @@ def _isbn(value):
 
 
 def _text_hash(book):
-
     return hashlib.sha256(book.text.encode()).hexdigest() if book.text else None
 
 
@@ -95,27 +107,33 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
         missing = [str(f) for f in files if not Path(f).is_file()]
         if missing:
             raise ReleaseError(f"no such file: {', '.join(missing)}")
-    rec = {"book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
+    rec = {"format": FORMAT, "book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
            "edition": (last["edition"] if last else 0) + (kind != "correction"), "kind": kind, "channel": channel,
-           "date": str(dt.date.fromisoformat(str(date))), "approved_by": approved_by, "isbn": isbn, "outside_number": outside_number,
-           **draft(book, edition), "files": [{"file": str(f), "sha256": sha256(f)} for f in files],
+           "date": str(_date(date)), "approved_by": approved_by, "isbn": isbn, "outside_number": outside_number,
+           **draft(book, edition), "files": [{"file": portable(f, root(book)), "sha256": sha256(f)} for f in files],
            "changes": differences(last, draft(book, edition)) if last else None,
            "public_note": public_note, "reason": reason,
            "findings": [{k: f[k] for k in ("key", "at", "checker", "rule", "wrong", "status")} for f in findings],
            "gate_was_closed": list(gate)}
-    path = folder(book, product) / f"{rec['number']}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # "x" refuses to write over a release that is already there
-    with open(path, "x") as f:
-        f.write(json.dumps(rec, indent=1, ensure_ascii=False) + "\n")
+    try:
+        write_json(folder(book, product) / f"{rec['number']}.json", rec, new=True)
+    except FileExistsError:
+        raise ReleaseError(f"release {rec['number']} of {product} was recorded in the meantime") from None
     return rec
 
 
-def problems(rec):
-    """What keeps a release from being made again exactly: files that are gone or have changed."""
+def _date(value):
+    try:
+        return dt.date.fromisoformat(str(value))
+    except ValueError:
+        raise ReleaseError(f"the date is {value!r}, not YYYY-MM-DD") from None
+
+
+def problems(rec, series):
+    """What keeps a release from being made again exactly: files that are gone or have changed. `series` is the series' folder."""
     out = []
     for entry in [*rec["pages"].values(), *rec["files"]]:
-        path = Path(entry["file"])
+        path = located(entry["file"], series)
         if not path.is_file():
             out.append(f"{path} is gone")
         elif sha256(path) != entry["sha256"]:
@@ -140,7 +158,7 @@ def access(rule, releases, bought):
                        "to later-free or bought-only")
 
 
-def case(old, new, findings, out):
+def case(old, new, findings, out, series):
     """An HTML page for the owner's decision, correction or new edition: every changed page, before and after, and why."""
     diff = differences(old, new)
     count = len(old["pages"]), len(new["pages"])
@@ -150,7 +168,7 @@ def case(old, new, findings, out):
         cells = []
         for side in (old, new):
             entry = side["pages"].get(page)
-            src = os.path.relpath(entry["file"], out.parent) if entry else None
+            src = os.path.relpath(located(entry["file"], series), out.parent.resolve()) if entry else None
             cells.append(f'<td><img src="{e(src)}" alt=""></td>' if src else "<td>not in this one</td>")
         why = "".join(f"<li>{e(f['at'])}: {e(f['wrong'])}</li>" for f in findings if f["at"].split(" ")[0].split(".")[0] == page)
         rows.append(f"<h2>Page {e(page)}</h2><ul>{why}</ul><table><tr><th>before</th><th>after</th></tr><tr>{''.join(cells)}</tr></table>")

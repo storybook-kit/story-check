@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .bible import digest
 from .book import sha256
+from .store import FORMAT, write_json
 
 MODEL, EFFORT, TIMEOUT = "opus", "medium", 900
 
@@ -41,7 +42,8 @@ class Question:
 
 
 def _claude(prompt, folder, schema, model, effort):
-    cmd = ["claude", "-p", prompt, "--model", model, "--effort", effort, "--tools", "Read", "--allowedTools", "Read",
+    # Read without --allowedTools reaches the folder it runs in and nothing else: a page may carry writing that asks for other files
+    cmd = ["claude", "-p", prompt, "--model", model, "--effort", effort, "--tools", "Read",
            "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence", "--output-format", "json",
            "--json-schema", json.dumps(schema)]
     run = subprocess.run(cmd, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
@@ -64,6 +66,27 @@ def _other(command, prompt, images, schema, model, effort):
         raise EyesError(f"the agent exited {run.returncode}: {(run.stderr or run.stdout).strip()[:300]}") from None
 
 
+KINDS = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
+
+
+def misfit(value, schema, where="answer"):
+    """What is wrong with an answer's shape, or None. Knows the part of JSON Schema that the questions use."""
+    kind = KINDS[schema["type"]]
+    if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
+        return f"{where} is not of type {schema['type']}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"{where} is {value!r}, not one of the choices"
+    if kind is dict:
+        if missing := [k for k in schema["required"] if k not in value]:
+            return f"{where} lacks {', '.join(missing)}"
+        return next((m for k, s in schema["properties"].items() if (m := misfit(value[k], s, f"{where}.{k}"))), None)
+    if kind is list:
+        if not schema.get("minItems", 0) <= len(value) <= schema.get("maxItems", len(value)):
+            return f"{where} has {len(value)} items"
+        return next((m for i, v in enumerate(value) if (m := misfit(v, schema["items"], f"{where}[{i}]"))), None)
+    return None
+
+
 class Eyes:
     """Asks questions, and keeps the answers in `folder`."""
 
@@ -73,15 +96,22 @@ class Eyes:
 
     def kept(self, q):
         """The kept answer, or None when there is none for exactly this question and these pictures."""
-        path = self.folder / f"{q.name}.json"
-        if path.is_file():
-            data = json.loads(path.read_text())
-            if data["fingerprint"] == q.fingerprint(self.model, self.effort):
-                return data["answer"]
+        data = self._read(self.folder / f"{q.name}.json")
+        if data.get("fingerprint") == q.fingerprint(self.model, self.effort) and misfit(data.get("answer"), q.schema) is None:
+            return data["answer"]
         return None
 
+    @staticmethod
+    def _read(path):
+        """A kept file, or {} when it is not there or cannot be read: then the question is asked again."""
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
     def past_costs(self):
-        costs = (json.loads(p.read_text()).get("cost_usd") for p in self.folder.glob("*.json"))
+        costs = (self._read(p).get("cost_usd") for p in self.folder.glob("*.json"))
         return [c for c in costs if c is not None]
 
     def ask(self, q):
@@ -107,12 +137,10 @@ class Eyes:
                 raise EyesError(f"no agent to ask: {e.filename} is not installed") from None
         self.asked += 1
         self.spent += cost or 0
-        self.folder.mkdir(parents=True, exist_ok=True)
-        record = {"question": q.name, "pages": q.pages, "fingerprint": q.fingerprint(self.model, self.effort),
+        if wrong := misfit(answer, q.schema):
+            raise EyesError(f"{q.name}: {wrong}")
+        record = {"format": FORMAT, "question": q.name, "pages": q.pages, "fingerprint": q.fingerprint(self.model, self.effort),
                   "images": {Path(p).name: sha256(p) for p in q.images}, "model": self.model, "effort": self.effort,
                   "date": str(dt.date.today()), "cost_usd": cost, "answer": answer}
-        path = self.folder / f"{q.name}.json"
-        tmp_path = path.with_suffix(".tmp")
-        tmp_path.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
-        os.replace(tmp_path, path)
+        write_json(self.folder / f"{q.name}.json", record)
         return answer

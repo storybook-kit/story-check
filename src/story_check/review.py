@@ -43,11 +43,13 @@ class Review:
         return [q for q in self.questions() if self.eyes.kept(q) is None]
 
     def ask(self, tell=lambda text: None):
-        """Ask everything that is due, one at a time."""
-        while due := self.due():
+        """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more."""
+        asked = set()
+        while due := [q for q in self.due() if q.name not in asked]:
             for i, q in enumerate(due, 1):
                 tell(f"{q.name}: {i} of {len(due)}")
                 self.eyes.ask(q)
+                asked.add(q.name)
 
     def _basis(self, checker, page):
         """What a finding about this page rests on: the picture and, for the picture checker, what it was compared with."""
