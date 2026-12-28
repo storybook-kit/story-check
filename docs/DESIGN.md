@@ -7,7 +7,7 @@ A series keeps its rules as data (the bible). A command checks a book against th
 TOML files, because people can read and edit them and Python reads them without a library. Records that the tool writes are JSON.
 
 ```
-bible/series.toml       name, volumes, which checkers apply
+bible/series.toml       name, volumes and what they print, which checkers apply
 bible/characters.toml   looks by stage, approved pictures, sizes, what never changes, what they know and would never do
 bible/places.toml       order from left to right, objects, counts (steps), seen from outside and inside, from when to when
 bible/props.toml        size and state, and which way they may change

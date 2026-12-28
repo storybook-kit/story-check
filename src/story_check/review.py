@@ -60,9 +60,9 @@ class Review:
     def ask(self, tell=lambda text: None, again=False):
         """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more.
 
-        `again` first asks what is not due. Returns what was answered in a wrong shape; those questions stay due.
+        `again` first asks what is not due, except the comparison, which follows from the reader's new answer. Returns what was answered in a wrong shape; those questions stay due.
         """
-        old = [q for q in self.questions() if self.eyes.kept(q) is not None] if again else []
+        old = [q for q in self.questions() if q.name != reader.COMPARED and self.eyes.kept(q) is not None] if again else []
         asked, wrong = set(), _put(self.eyes, old, lambda text: tell(f"{text}, again"), again=True)
         while due := [q for q in self.due() if q.name not in asked]:
             wrong += _put(self.eyes, due, tell)

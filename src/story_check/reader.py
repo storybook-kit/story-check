@@ -10,6 +10,7 @@ from .findings import Finding, page_of, place_key
 from .picture import TEXT, _choice, _list, _object
 
 CHECKER = "reader"
+COMPARED = "reader-compared"      # the question that follows from the reader's answer
 KINDS = ("order", "place", "object", "size", "who", "wet-or-dry", "side", "cause", "words", "drawing", "other")
 MARKS = {"BREAKS": "a reader follows a wrong story, or none", "DISTRACTS": "a reader stops and wonders", "SMALL": "only a second look finds it"}
 
@@ -46,7 +47,7 @@ def comparison(book, account):
               "The pages may tell it in other words, and may leave out what a storyteller says: that is no fault. List only events, causes or endings of the "
               "written story that this reader understood wrongly or missed, so that the story no longer works for them. `at` is the panel in the reader's "
               f"account where it went wrong.\n\n<story>\n{book.text}\n</story>\n\n<reader>\n{told}\n</reader>")
-    return Question("reader-compared", prompt, [], _object(missed=_list(_object(at=TEXT, event=TEXT, understood=TEXT, grade=_choice(GRADES)))),
+    return Question(COMPARED, prompt, [], _object(missed=_list(_object(at=TEXT, event=TEXT, understood=TEXT, grade=_choice(GRADES)))),
                     account and sorted({page_of(p["at"]) for p in account["pictures"]}, key=place_key))
 
 

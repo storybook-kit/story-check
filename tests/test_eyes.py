@@ -129,6 +129,34 @@ class Asking(unittest.TestCase):
         self.assertNotEqual(code, 2, err)
 
 
+class Again(unittest.TestCase):
+    def test_every_question_is_put_once(self):
+        root = copy_of(self, "drawn")
+        b, bk = bible.load(root), book.load(root, "long-candle")
+        r = review.Review(b, bk, bk.editions["good"])
+        put = []
+        with agent(FIXTURES / "nothing-wrong.json"):
+            r.ask(put.append, again=True)
+        names = [p.split(":")[0] for p in put]
+        self.assertEqual(sorted(names), sorted(set(names)))
+        self.assertIn(reader.COMPARED, names)
+
+    def test_it_needs_eyes(self):
+        code, _, err = cli("-s", copy_of(self, "drawn"), "run", "long-candle/good", "--again")
+        self.assertEqual(code, 2)
+        self.assertIn("--again needs --eyes", err)
+
+
+class Printed(unittest.TestCase):
+    def test_a_line_that_cannot_be_filled_in_is_named(self):
+        root = copy_of(self, "drawn")
+        with open(root / "bible/series.toml", "a") as f:
+            f.write('\n[[volumes.print]]\npage = "back"\ntext = "Vol. {titel}"\n')
+        code, _, err = cli("-s", root, "bible")
+        self.assertEqual(code, 2)
+        self.assertIn("{titel}", err)
+
+
 class Decisions(unittest.TestCase):
     def test_a_decided_repair_keeps_the_finding_open(self):
         root = copy_of(self, "drawn")
@@ -138,6 +166,14 @@ class Decisions(unittest.TestCase):
         cli("-s", root, "run", "long-candle/faulty")
         rec = next(f for f in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty")[1])["findings"] if f["key"] == key)
         self.assertEqual((rec["status"], rec["decided"]["repair"]), ("open", "Shorten it."))
+
+    def test_only_an_open_finding_can_be_decided(self):
+        root = copy_of(self, "drawn")
+        key = json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["findings"][0]["key"]
+        cli("-s", root, "decline", "long-candle/faulty", key, "--by", "Ann", "--reason", "Meant.")
+        code, _, err = cli("-s", root, "decide", "long-candle/faulty", key, "--by", "Ann", "--repair", "Shorten it.")
+        self.assertEqual(code, 2)
+        self.assertIn("is declined, not open", err)
 
     def test_a_reader_who_names_two_pages_means_the_first(self):
         edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]

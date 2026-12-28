@@ -54,6 +54,8 @@ def _reviews(b, args, targets):
 
 def cmd_run(args):
     b = bibles.load(args.series)
+    if args.again and not args.eyes:
+        raise ValueError("--again needs --eyes")
     report, due, spent, failed = [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]

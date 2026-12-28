@@ -89,7 +89,8 @@ def check(bible, book, edition, answers):
                                    "" if rule else "Something was left out.", "Set it on the page.", rule))
         # only a page whose every picture has its words in the table can have too many
         if all("words" in r for r in edition.pictures if page_of(r["at"]) == page):
-            for i in left:
-                out.append(Finding(CHECKER, page, pieces[i][0][:60], "extra", f"the page says {pieces[i][0]!r}, which is not in the script", "DISTRACTS",
+            for n, i in enumerate(left, 1):
+                # the agent may copy it a little differently next time, so the key counts instead of quoting
+                out.append(Finding(CHECKER, page, f"extra {n}", "extra", f"the page says {pieces[i][0]!r}, which is not in the script", "DISTRACTS",
                                    repair="Take it out, or add it to the script."))
     return out

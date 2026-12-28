@@ -107,6 +107,8 @@ class Ledger:
             raise KeyError(f"no finding {key}")
         if not by.strip() or not repair.strip():
             raise ValueError("a decision needs a name and the repair")
+        if self.records[key]["status"] != OPEN:
+            raise ValueError(f"{key} is {self.records[key]['status']}, not open")
         self.records[key]["decided"] = {"by": by, "repair": repair, "date": str(today or dt.date.today())}
 
     def with_status(self, status):
