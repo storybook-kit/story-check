@@ -192,7 +192,7 @@ class Decisions(unittest.TestCase):
             self.assertRegex(out, r"Left by Ann, \d{4}-\d\d-\d\d: It is a dream\.")
             self.assertRegex(out, r"Not mended yet\. Ben decided, \d{4}-\d\d-\d\d: Shorten it\.")
             self.assertEqual(out.count("Left by Ann"), 1)
-        self.assertEqual([r["key"] for r in json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["declined"] if r["declined"]["by"] == "Ann"], [keys[0]])
+        self.assertEqual([r["key"] for r in json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["left"] if r["status"] == "declined" and r["declined"]["by"] == "Ann"], [keys[0]])
 
     def test_a_repair_somebody_saw_is_not_left_alone_until_the_fault_is_reported_again(self):
         root, keys = self.ledger()
@@ -202,6 +202,38 @@ class Decisions(unittest.TestCase):
         self.assertNotIn(keys[0], [r["key"] for r in json.loads(cli("-s", root, "--json", "left", "long-candle/faulty")[1])["left"]])
         cli("-s", root, "run", "long-candle/faulty")        # the picture is still the old one
         self.assertEqual(kept()[keys[0]], "open")
+
+    def test_run_and_left_give_the_same_list_in_one_shape(self):
+        root, _ = self.ledger()
+        for target in ("long-candle/faulty", "long-candle"):
+            cli("-s", root, "run", target)
+            ran, kept = (json.loads(cli("-s", root, "--json", c, target)[1])["left"] for c in ("run", "left"))
+            self.assertEqual(ran, kept)
+            self.assertEqual({r["book"] for r in kept}, {"long-candle"})
+            self.assertIn("faulty", {r["edition"] for r in kept})
+        self.assertNotIn("left", json.loads(cli("-s", root, "--json", "run")[1]))
+
+    def test_a_declined_finding_that_was_mended_after_all_keeps_who_declined_it(self):
+        root, keys = self.ledger()
+        cli("-s", root, "decline", "long-candle/faulty", keys[0], "--by", "Ann", "--reason", "It is a dream.")
+        see = ("-s", root, "seen", "long-candle/faulty", keys[0], "--by", "Ben", "--what", "Shorter in version 2.")
+        code, out, _ = cli(*see)
+        self.assertEqual(code, 0)
+        self.assertIn("declined by Ann", out)
+        kept = lambda: next(r for r in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty", "--status", "all")[1])["findings"] if r["key"] == keys[0])
+        self.assertEqual((kept()["status"], kept()["was_declined"]["reason"]), ("repaired", "It is a dream."))
+        self.assertEqual(cli(*see)[0], 2)       # repaired already
+        cli("-s", root, "run", "long-candle/faulty")
+        self.assertEqual((kept()["status"], kept()["was_declined"]["by"], kept()["seen"]["by"]), ("open", "Ann", "Ben"))
+
+    def test_findings_of_a_newer_format_are_refused(self):
+        root, _ = self.ledger()
+        path = root / "books/long-candle/faulty/findings.json"
+        data = json.loads(path.read_text())
+        path.write_text(json.dumps({**data, "format": data["format"] + 1}))
+        code, _, err = cli("-s", root, "left", "long-candle/faulty")
+        self.assertEqual(code, 2)
+        self.assertIn("update story-check", err)
 
     def test_a_grade_somebody_gave_outlives_the_next_run(self):
         root, _ = self.ledger()
@@ -226,6 +258,15 @@ class Decisions(unittest.TestCase):
         self.assertNotEqual(old.prompt, q.prompt)
         self.assertIn(old.fingerprint("m", "e"), q.fingerprints("m", "e"))
         self.assertNotEqual(old.fingerprint("m", "e"), q.fingerprint("m", "e"))
+
+    def test_a_run_names_the_answers_graded_by_an_earlier_wording(self):
+        root = copy_of(self, "drawn")
+        run = lambda: json.loads(cli("-s", root, "--json", "run", "long-candle/good")[1])["worded_before"]
+        self.assertEqual(run(), ["long-candle/good reader"])        # the fixture's reader answered before children were named
+        self.assertIn("Graded by an earlier wording", cli("-s", root, "run", "long-candle/good")[1])
+        with agent(FIXTURES / "nothing-wrong.json"):
+            cli("-s", root, "run", "long-candle/good", "--eyes", "--again", "--checker", "reader")
+        self.assertEqual(run(), [])
 
     def test_a_reader_who_names_two_pages_means_the_first(self):
         edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]

@@ -15,7 +15,8 @@ KINDS = ("order", "place", "object", "size", "who", "wet-or-dry", "side", "cause
 MARKS = {"BREAKS": "a reader follows a wrong story, or none",
          "DISTRACTS": "a reader stops and wonders, or a child who follows, counts or looks for somebody or something would ask about it",
          "SMALL": "only a second look finds it, and no child would ask"}
-# answers to these earlier wordings still count: they asked for the same problems
+# Answers to these earlier wordings still count: they asked for the same problems, and `run` says that their grades follow the old wording.
+# Whoever changes MARKS adds the replaced wording here, or every book has to be read again.
 EARLIER_MARKS = ({"BREAKS": "a reader follows a wrong story, or none", "DISTRACTS": "a reader stops and wonders", "SMALL": "only a second look finds it"},)
 
 PROMPT = """You are the first reader of a picture book or comic. You know nothing about it. Look at every page in order, closely.

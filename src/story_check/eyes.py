@@ -111,6 +111,10 @@ class Eyes:
             return data["answer"]
         return None
 
+    def worded_before(self, q):
+        """Whether the kept answer was given to an earlier wording of the question."""
+        return self.kept(q) is not None and self._read(self.folder / f"{q.name}.json")["fingerprint"] != q.fingerprint(self.model, self.effort)
+
     @staticmethod
     def _read(path):
         """A kept file, or {} when it is not there or cannot be read: then the question is asked again."""

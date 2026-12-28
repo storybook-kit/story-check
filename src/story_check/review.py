@@ -57,6 +57,10 @@ class Review:
     def due(self):
         return [q for q in self.questions() if self.eyes.kept(q) is None]
 
+    def worded_before(self):
+        """The questions whose kept answer was given to an earlier wording."""
+        return [q for q in self.questions() if self.eyes.worded_before(q)]
+
     def ask(self, tell=lambda text: None, again=False):
         """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more.
 
@@ -155,6 +159,9 @@ class TextReview:
 
     def due(self):
         return [q for q in self.questions().values() if self.eyes.kept(q) is None]
+
+    def worded_before(self):
+        return [q for q in self.questions().values() if self.eyes.worded_before(q)]
 
     def ask(self, tell=lambda text: None, again=False):
         return _put(self.eyes, self.questions().values() if again else self.due(), tell, again)

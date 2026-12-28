@@ -30,9 +30,9 @@ def line(rec):
     return "\n".join(parts)
 
 
-def left_alone(rec):
+def left_alone(rec, named=False):
     """One line for somebody who only wants to know what is still there, why, and who decided that."""
-    where = f"Page {rec['at']}" if rec["at"] else "The book"
+    where = (f"Page {rec['at']}" if rec["at"] else "The book") + (f" of {rec['edition']}" if named and rec["edition"] else "")
     wrong = rec["wrong"].rstrip(". ")
     if rec["status"] == DECLINED:
         why = f"Left by {rec['declined']['by']}, {rec['declined']['date']}: {rec['declined']['reason']}"
@@ -46,8 +46,9 @@ def left_alone(rec):
 
 def _print_left(recs):
     print("\nLeft alone" + ("" if recs else ": nothing"))
+    named = len({r["edition"] for r in recs if r["edition"]}) > 1
     for rec in recs:
-        print(left_alone(rec))
+        print(left_alone(rec, named))
 
 
 def _split(target):
@@ -65,6 +66,16 @@ def cmd_bible(args):
     return 0
 
 
+def _records(book, edition, recs):
+    """Kept findings with the book and edition they belong to; "" is the book's text."""
+    return [{"book": book.id, "edition": edition, **r} for r in recs]
+
+
+def _worded_before(names):
+    """What to say of answers that were graded before the marks were worded as they are now."""
+    return f"Graded by an earlier wording: {', '.join(names)}. run --eyes --again --checker reader asks again, at a cost." if names else ""
+
+
 def _reviews(b, args, targets):
     for book_id, only in targets:
         book = books.load(args.series, book_id)
@@ -78,7 +89,7 @@ def cmd_run(args):
     b = bibles.load(args.series)
     if args.again and not args.eyes:
         raise ValueError("--again needs --eyes")
-    report, left, due, spent, failed = [], [], [], 0.0, []
+    report, left, due, before, spent, failed = [], [], [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]
     else:
@@ -98,14 +109,16 @@ def cmd_run(args):
                     args.eyes = False       # the agent itself does not work: the next question would fail too
                 spent += review.eyes.spent
             due += [f"{name} {q.name}" for q in review.due()]
+            before += [f"{name} {q.name}" for q in review.worded_before()]
             ledger = review.update(not args.dry_run)
-            report += [{"book": book.id, "edition": edition, **r} for r in ledger.with_status(OPEN)]
-            left += [{"book": book.id, "edition": edition, **r} for r in ledger.left()]
+            report += _records(book, edition, ledger.with_status(OPEN))
+            left += _records(book, edition, ledger.left())
         if only:
             # a finished book carries its text too: what was last found in it belongs on the same list
-            left += [{"book": book.id, "edition": "", **r} for r in Ledger(book.folder / "findings.json").left()]
+            left += _records(book, "", Ledger(book.folder / "findings.json").left())
     if args.json:
-        print(json.dumps({"findings": report, "declined": [r for r in left if r["status"] == DECLINED], "due": due, "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
+        out = {"findings": report, **({"left": ranked(left)} if args.target else {}), "due": due, "worded_before": before, "failed": failed, "cost_usd": round(spent, 4)}
+        print(json.dumps(out, indent=1, ensure_ascii=False))
         return 2 if failed else 1 if report else 0
     shown = None
     for rec in report:
@@ -119,8 +132,10 @@ def cmd_run(args):
         print(f"This run's questions cost ${spent:.2f} at list price.")
     if due:
         print(f"Not looked at: {len(due)} questions are due (story-check plan lists them, run --eyes asks them).")
+    if before:
+        print(_worded_before(before))
     if args.target:
-        _print_left(left)
+        _print_left(ranked(left))
     for text in failed:
         print(f"story-check: no usable answer: {text}", file=sys.stderr)
     return 2 if failed else 1 if report else 0
@@ -196,7 +211,8 @@ def cmd_seen(args):
     ledger = _ledger(args)
     ledger.seen(args.id, args.by, args.what)
     ledger.save()
-    print(f"{args.id} repaired, seen by {args.by}: {args.what}")
+    was = ledger.records[args.id].get("was_declined")
+    print(f"{args.id} repaired, seen by {args.by}: {args.what}" + (f" It had been declined by {was['by']}, {was['date']}: {was['reason']}" if was else ""))
     return 0
 
 
@@ -209,12 +225,15 @@ def cmd_grade(args):
 
 
 def cmd_left(args):
-    """The findings as they are kept, of the edition and of the book's text; nothing is checked again."""
-    ledgers = [_ledger(args)]
-    book_id, name = _split(args.target)
-    if name:
-        ledgers.append(Ledger(books.load(args.series, book_id).folder / "findings.json"))
-    recs = ranked(r for ledger in ledgers for r in ledger.left())
+    """The findings as they are kept, of the book's text and of one edition or all; nothing is checked again."""
+    book_id, only = _split(args.target)
+    book = books.load(args.series, book_id)
+    if only and only not in book.editions:
+        raise books.BookError(f"{book_id} has no edition {only}")
+    recs = _records(book, "", Ledger(book.folder / "findings.json").left())
+    for name in [only] if only else book.editions:
+        recs += _records(book, name, Ledger(book.editions[name].folder / "findings.json").left())
+    recs = ranked(recs)
     if args.json:
         print(json.dumps({"left": recs}, indent=1, ensure_ascii=False))
     else:
@@ -502,7 +521,7 @@ def parser():
     a.add_argument("--by", required=True)
     a.add_argument("--reason", required=True)
     a.set_defaults(run=cmd_grade)
-    o = sub.add_parser("left", help="one line for each finding that is open or was declined, with the reason and who decided; goes with a finished book")
+    o = sub.add_parser("left", help="one line for each finding of the text and of the edition, or of all editions, that is open or was declined, with the reason and who decided; goes with a finished book")
     o.add_argument("target", metavar="BOOK[/EDITION]")
     o.set_defaults(run=cmd_left)
     d = sub.add_parser("decline", help="close a finding without a repair")
