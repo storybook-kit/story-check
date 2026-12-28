@@ -400,13 +400,14 @@ class SideBySide(unittest.TestCase):
         self.assertEqual(self.found([[0, 82, 80, 200]], odd), [])       # a box drawn by eye is not exact
         self.assertEqual(self.found([[0, 40, 80, 200]], odd), [("NIB-SIZE", "nib, sitting, measures 0.8 beside odd, sitting; the bible says 0.5")])
         self.assertEqual(self.found([[0, 40, 80, 200]], odd, stage="")[0][0], "NIB-SMALL")
-        self.assertEqual(len(self.found([[0, 140, 80, 200], "standing"], odd)), 1)
+        self.assertEqual(len(self.found([[0, 160, 80, 200]], odd)), 1)
 
     def test_only_what_can_be_compared(self):
         big, odd = [0, 40, 80, 200], [200, 0, 300, 200]
         self.assertEqual(self.found([[0, 80, 80, 240]], [odd]), [])         # nearer to us
         self.assertEqual(self.found([big, "sitting", False], [odd]), [])
         self.assertEqual(self.found([big, "running"], [odd]), [])
+        self.assertEqual(self.found([[0, 140, 80, 200], "standing"], [odd]), [])    # its head may be down
         self.assertEqual(self.found([big], [odd, "standing"]), [])          # the bible has no standing size for odd
         self.assertEqual(self.found([big], [odd], aside=True), [])
 

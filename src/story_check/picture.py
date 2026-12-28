@@ -165,6 +165,9 @@ def _side_by_side(bible, story, row, seen):
             size = round(tall * _height(a["box"]) / _height(b["box"]), 2)
             if abs(size - small) <= SIDE_BY_SIDE:
                 continue
+            # whoever comes out too small may only have lowered its head, which a standing one does to eat or to sniff
+            if (a if size < small else b)["pose"] == "standing":
+                continue
             stage = _stage(bible, who, story) or bible.characters[who]
             yield Finding(CHECKER, row["at"], f"{who} / {other}", "height", f"{who}, {a['pose']}, measures {size} beside {other}, {b['pose']}; the bible says {small}", "DISTRACTS",
                           f"{who} has another age here.", f"Draw {who} at {small}, where {other} {b['pose']} is {tall}.", bible.rule_id(stage.get("size", {}), bible.rule_id(stage)))
