@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import design, picture, reader, script, state, words
 from .bible import digest
 from .book import sha256
-from .eyes import Eyes
+from .eyes import Eyes, Misshapen
 from .findings import Ledger, page_of
 
 SEEING = ("picture", "likeness", "setting", "reader")
@@ -43,13 +43,20 @@ class Review:
         return [q for q in self.questions() if self.eyes.kept(q) is None]
 
     def ask(self, tell=lambda text: None):
-        """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more."""
-        asked = set()
+        """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more.
+
+        Returns what was answered in a wrong shape; those questions stay due.
+        """
+        asked, wrong = set(), []
         while due := [q for q in self.due() if q.name not in asked]:
             for i, q in enumerate(due, 1):
                 tell(f"{q.name}: {i} of {len(due)}")
-                self.eyes.ask(q)
                 asked.add(q.name)
+                try:
+                    self.eyes.ask(q)
+                except Misshapen as e:
+                    wrong.append(str(e))
+        return wrong
 
     def _basis(self, checker, page):
         """What a finding about this page rests on: the picture and, for the picture checker, what it was compared with."""
@@ -88,6 +95,7 @@ class Review:
 
     def update(self, save=True):
         found, covered = self.findings()
+        self.ledger.read()
         self.ledger.merge(found, covered)
         if save:
             self.ledger.save()
@@ -129,9 +137,14 @@ class TextReview:
         return [q for q in self.questions().values() if self.eyes.kept(q) is None]
 
     def ask(self, tell=lambda text: None):
+        wrong = []
         for q in self.due():
             tell(q.name)
-            self.eyes.ask(q)
+            try:
+                self.eyes.ask(q)
+            except Misshapen as e:
+                wrong.append(str(e))
+        return wrong
 
     def update(self, save=True):
         story = self.bible.stories.get(self.book.story)
@@ -145,6 +158,7 @@ class TextReview:
                 covered.pop((name, ""), None)
             else:
                 found += script.check_answer(self.bible, answer) if name == "script" else words.check_answer(answer)
+        self.ledger.read()
         self.ledger.merge(found, covered)
         if save:
             self.ledger.save()

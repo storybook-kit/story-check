@@ -2,7 +2,7 @@
 
 One JSON file for each version of a page, `pictures/<page>.v<N>.json`. A new image makes a new version; an old record is
 only ever completed, never replaced. What the painter knows (tool, model, prompt, references, sheets, edits, date, rights,
-why it replaces the last one) comes in as `made`.
+why it replaces the last one) comes in as `made`; its references and sheets are named from the series' folder, as they are kept.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .book import sha256
 from .findings import page_of, place_key
-from .store import FORMAT, write_json
+from .store import FORMAT, known, located, portable, series_of, write_json
 
 MADE = ("tool", "model", "prompt", "references", "sheets", "edits", "date", "rights", "why")
 FILE = re.compile(r"^(?P<page>.+)\.v(?P<n>\d+)\.json$")
@@ -23,18 +23,18 @@ def load(edition):
     out = {}
     for path in (edition.folder / "pictures").glob("*.json"):
         if FILE.match(path.name):
-            rec = json.loads(path.read_text())
+            rec = known(json.loads(path.read_text()), path)
             out.setdefault(rec["page"], []).append(rec)
     return {page: sorted(recs, key=lambda r: r["version"]) for page, recs in sorted(out.items(), key=lambda kv: place_key(kv[0]))}
 
 
-def _files(paths, folder):
+def _files(paths, series):
     out = []
     for name in paths or []:
-        path = folder / Path(name).expanduser()
+        path = located(name, series)
         if not path.is_file():
-            raise ValueError(f"{name}: no such file, so its hash cannot be kept")
-        out.append({"file": str(name), "sha256": sha256(path)})
+            raise ValueError(f"{name}: no such file in {series}, so its hash cannot be kept")
+        out.append({"file": portable(path, series), "sha256": sha256(path)})
     return out
 
 
@@ -48,7 +48,7 @@ def write(bible, book, edition, page, made=None, findings=()):
         raise ValueError(f"unknown in made: {', '.join(sorted(unknown))}; known are {', '.join(MADE)}")
     for key in ("references", "sheets"):
         if key in made:
-            made[key] = _files(made[key], edition.folder)
+            made[key] = _files(made[key], series_of(edition.folder))
     story = bible.stories.get(book.story, {})
     digest = sha256(edition.pages[page])
     before = load(edition).get(page, [])
@@ -83,7 +83,7 @@ def _mentions(rec, name):
 
 
 def find(bible, editions, has=(), stage=None, sheet=None, stale=False, newest=True):
-    """Records that show every name in `has`, with a character at `stage` ("nib:small"), or made from a sheet.
+    """Records that show every name in `has`, with a character at `stage` ("nib:small"), or made from a sheet, named by its file name or from the series' folder.
 
     `stale` keeps those made from an approved sheet that has been replaced since: its hash is no longer the file's.
     """
@@ -98,7 +98,7 @@ def find(bible, editions, has=(), stage=None, sheet=None, stale=False, newest=Tr
                     if rec["world"]["stages"].get(who) != name:
                         continue
                 sheets = rec["made"].get("sheets", [])
-                if sheet and not any(Path(s["file"]).name == Path(sheet).name for s in sheets):
+                if sheet and not any(str(sheet) in (s["file"], Path(s["file"]).name) for s in sheets):
                     continue
                 if stale and not any(_replaced(edition, s) for s in sheets):
                     continue
@@ -107,5 +107,5 @@ def find(bible, editions, has=(), stage=None, sheet=None, stale=False, newest=Tr
 
 
 def _replaced(edition, sheet):
-    path = edition.folder / Path(sheet["file"]).expanduser()
+    path = located(sheet["file"], series_of(edition.folder))
     return not path.is_file() or sha256(path) != sheet["sha256"]

@@ -78,7 +78,7 @@ In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the 
 
 ## Records and releases
 
-`record` writes a JSON file for each version of a page: its place in the story world, what it shows, how it was made (`--made FILE` from the painter), and how it was checked. `find` searches them: `--has blue-door`, `--stage nib:small`, `--sheet FILE`, or `--stale` for pictures made from a sheet that has been replaced.
+`record` writes a JSON file for each version of a page: its place in the story world, what it shows, how it was made (`--made FILE` from the painter), and how it was checked. `find` searches them: `--has blue-door`, `--stage nib:small`, `--sheet FILE`, or `--stale` for pictures made from a sheet that has been replaced. The painter's file names its `references` and `sheets` from the series' folder.
 
 ```sh
 story-check -s SERIES record BOOK/EDITION --made made.json
@@ -92,7 +92,7 @@ story-check -s SERIES release access BOOK/PRODUCT --bought 1
 
 A product is what a buyer buys: `[edition] product` in state.toml, or the edition's kind. File names are kept from the series' folder where the file lies in it, so a release can be checked on another computer.
 
-`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. A release is never rewritten. `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
+`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
 
 [docs/DESIGN.md](docs/DESIGN.md) explains why it is built this way, and what it leaves out.
 

@@ -52,7 +52,7 @@ def _reviews(b, args, targets):
 
 def cmd_run(args):
     b = bibles.load(args.series)
-    report, due, spent = [], [], 0.0
+    report, due, spent, failed = [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]
     else:
@@ -65,13 +65,17 @@ def cmd_run(args):
             edition = review.edition.id if isinstance(review, Review) else ""
             name = f"{book.id}/{edition}".rstrip("/")
             if args.eyes:
-                review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True))
+                try:
+                    failed += [f"{name} {w}" for w in review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True))]
+                except EyesError as e:
+                    failed.append(f"{name}: {e}")
+                    args.eyes = False       # the agent itself does not work: the next question would fail too
                 spent += review.eyes.spent
             due += [f"{name} {q.name}" for q in review.due()]
             report += [{"book": book.id, "edition": edition, **r} for r in review.update(not args.dry_run).with_status(OPEN)]
     if args.json:
-        print(json.dumps({"findings": report, "due": due, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
-        return 1 if report else 0
+        print(json.dumps({"findings": report, "due": due, "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
+        return 2 if failed else 1 if report else 0
     shown = None
     for rec in report:
         head = "/".join(x for x in (rec["book"], rec["edition"]) if x) or b.name
@@ -80,11 +84,13 @@ def cmd_run(args):
             shown = head
         print(line(rec))
     print(f"\n{len(report)} open: " + ", ".join(f"{sum(r['grade'] == g for r in report)} {LABEL[g]}" for g in LABEL))
-    if args.eyes:
+    if args.eyes or failed:
         print(f"This run's questions cost ${spent:.2f} at list price.")
     if due:
         print(f"Not looked at: {len(due)} questions are due (story-check plan lists them, run --eyes asks them).")
-    return 1 if report else 0
+    for text in failed:
+        print(f"story-check: no usable answer: {text}", file=sys.stderr)
+    return 2 if failed else 1 if report else 0
 
 
 def cmd_plan(args):

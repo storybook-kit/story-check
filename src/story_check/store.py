@@ -18,11 +18,27 @@ def write_json(path, data, new=False):
             f.write(json.dumps(data, indent=1, ensure_ascii=False, default=str) + "\n")
         os.chmod(tmp, 0o644)
         if new:
-            os.link(tmp, path)
-        else:
+            path.open("x").close()      # claims the name on every kind of disk; a hard link would not work on all
+        try:
             os.replace(tmp, path)
+        except OSError:
+            if new:
+                path.unlink(missing_ok=True)
+            raise
     finally:
         Path(tmp).unlink(missing_ok=True)
+
+
+def known(data, path):
+    """The data of one of the tool's own files; a ValueError when a newer story-check wrote it in a format this one cannot read."""
+    if isinstance(data, dict) and data.get("format", FORMAT) > FORMAT:
+        raise ValueError(f"{path} is of format {data['format']} and this story-check reads up to {FORMAT}: update story-check")
+    return data
+
+
+def series_of(folder):
+    """The series' folder that a book's or an edition's folder lies in."""
+    return next(p.parent for p in Path(folder).resolve().parents if p.name == "books")
 
 
 def portable(path, root):

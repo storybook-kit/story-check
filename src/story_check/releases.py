@@ -15,7 +15,7 @@ from pathlib import Path
 from . import records
 from .book import sha256
 from .findings import place_key
-from .store import FORMAT, located, portable, write_json
+from .store import FORMAT, known, located, portable, series_of, write_json
 
 KINDS = ("first", "correction", "new-edition")
 CHANNELS = ("shelf", "print", "ebook", "shop", "film")
@@ -30,18 +30,13 @@ class ReleaseError(Exception):
     """The release cannot be recorded as asked."""
 
 
-def root(entry):
-    """The series' folder of a book or an edition."""
-    return next(p.parent for p in entry.folder.resolve().parents if p.name == "books")
-
-
 def folder(book, product):
     return book.folder / "releases" / product
 
 
 def load(book, product):
     files = sorted(folder(book, product).glob("*.json"), key=lambda p: int(p.stem))
-    return [json.loads(p.read_text()) for p in files]
+    return [known(json.loads(p.read_text()), p) for p in files]
 
 
 def product_of(edition):
@@ -54,7 +49,7 @@ def pages(edition):
     for page, path in sorted(edition.pages.items(), key=lambda kv: place_key(kv[0])):
         digest = sha256(path)
         version = next((r["version"] for r in reversed(kept.get(page, [])) if r["sha256"] == digest), None)
-        out[page] = {"file": portable(path, root(edition)), "sha256": digest, "version": version}
+        out[page] = {"file": portable(path, series_of(edition.folder)), "sha256": digest, "version": version}
     return out
 
 
@@ -110,7 +105,7 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
     rec = {"format": FORMAT, "book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
            "edition": (last["edition"] if last else 0) + (kind != "correction"), "kind": kind, "channel": channel,
            "date": str(_date(date)), "approved_by": approved_by, "isbn": isbn, "outside_number": outside_number,
-           **draft(book, edition), "files": [{"file": portable(f, root(book)), "sha256": sha256(f)} for f in files],
+           **draft(book, edition), "files": [{"file": portable(f, series_of(book.folder)), "sha256": sha256(f)} for f in files],
            "changes": differences(last, draft(book, edition)) if last else None,
            "public_note": public_note, "reason": reason,
            "findings": [{k: f[k] for k in ("key", "at", "checker", "rule", "wrong", "status")} for f in findings],

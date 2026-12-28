@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from story_check import bible, book, eyes, picture, words
+from story_check import bible, book, eyes, picture, review, words
 from test_checks import FIXTURES, cli, copy_of
 
 STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
@@ -73,6 +73,25 @@ class Asking(unittest.TestCase):
                 code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
             self.assertEqual((code, list(looks.iterdir())), (2, []), wrong)
             self.assertIn("picture-1: answer", err)
+            self.assertIn("picture-2: answer", err)
+
+    def test_what_a_failed_run_cost_is_said(self):
+        root = copy_of(self, "drawn")
+        for f in root.glob("books/long-candle/good/looks/*"):
+            f.unlink()
+        (root / "wrong.json").write_text('{"answer": {}, "cost_usd": 0.5}')
+        with agent(root / "wrong.json"):
+            code, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes", "--checker", "picture")
+        out = json.loads(out)
+        self.assertEqual((code, out["cost_usd"], len(out["failed"]), len(out["due"])), (2, 2.5, 5, 5))
+
+    def test_a_finding_declined_during_a_run_stays_declined(self):
+        root = copy_of(self, "drawn")
+        b, bk = bible.load(root), book.load(root, "long-candle")
+        running = review.Review(b, bk, bk.editions["faulty"])
+        key = next(iter(running.update().with_status("open")))["key"]
+        cli("-s", root, "decline", "long-candle/faulty", key, "--by", "Ann", "--reason", "Meant.")
+        self.assertEqual(running.update().records[key]["status"], "declined")
 
     def test_a_kept_answer_that_cannot_be_read_is_asked_again(self):
         root = copy_of(self, "drawn")

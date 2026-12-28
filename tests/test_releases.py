@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from story_check import bible, book, records, releases
+from story_check import bible, book, records, releases, store
 from test_checks import cli, copy_of
 
 ISBN_A, ISBN_B = "978-0-306-40615-7", "978-1-4028-9462-6"
@@ -106,6 +106,22 @@ class Releases(unittest.TestCase):
         self.assertEqual((rec["pages"]["3"]["version"], rec["pages"]["2"]["version"]), (1, None))
 
 
+    def test_a_file_of_a_newer_format_is_not_guessed_at(self):
+        self.record()
+        path = self.root / "books/long-candle/releases/storybook/1.json"
+        path.write_text(json.dumps({"format": 2, "number": 1}))
+        code, _, err = cli("-s", self.root, "release", "check", "long-candle/storybook")
+        self.assertEqual(code, 2)
+        self.assertIn("update story-check", err)
+
+    def test_a_release_is_not_written_over(self):
+        path = self.root / "1.json"
+        store.write_json(path, {"a": 1}, new=True)
+        with self.assertRaises(FileExistsError):
+            store.write_json(path, {"a": 2}, new=True)
+        self.assertEqual((json.loads(path.read_text()), list(self.root.glob(".*.tmp"))), ({"a": 1}, []))
+
+
 class Records(unittest.TestCase):
     def setUp(self):
         self.root = copy_of(self, "drawn")
@@ -116,7 +132,7 @@ class Records(unittest.TestCase):
         return records.write(self.bible, b, b.editions["good"], page, made), b.editions["good"]
 
     def test_a_new_picture_makes_a_new_version_and_keeps_the_old_record(self):
-        first, _ = self.write(tool="a brush", sheets=["../../../sheets/nib-small.png"])
+        first, _ = self.write(tool="a brush", sheets=["sheets/nib-small.png"])
         again, _ = self.write(rights="ours")
         self.assertEqual((again["version"], again["made"]["tool"], again["made"]["rights"]), (1, "a brush", "ours"))
         (self.root / "books/long-candle/good/3.png").write_bytes(b"new")
@@ -125,7 +141,7 @@ class Records(unittest.TestCase):
         self.assertEqual([r["version"] for r in records.load(edition)["3"]], [1, 2])
 
     def test_find(self):
-        _, edition = self.write("3", sheets=["../../../sheets/nib-small.png"])
+        _, edition = self.write("3", sheets=["sheets/nib-small.png"])
         self.write("5")
 
         def pages(**query):
@@ -134,6 +150,8 @@ class Records(unittest.TestCase):
         self.assertEqual(pages(has=["stream"]), ["3"])
         self.assertEqual(pages(has=["nib"], stage="nib:small"), ["3", "5"])
         self.assertEqual(pages(sheet="nib-small.png"), ["3"])
+        self.assertEqual(pages(sheet="sheets/nib-small.png"), ["3"])
+        self.assertEqual(pages(sheet="old/nib-small.png"), [])
         self.assertEqual(pages(stale=True), [])
         (self.root / "sheets/nib-small.png").write_bytes(b"new design")
         self.assertEqual(pages(stale=True), ["3"])

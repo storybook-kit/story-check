@@ -18,13 +18,17 @@ from pathlib import Path
 
 from .bible import digest
 from .book import sha256
-from .store import FORMAT, write_json
+from .store import FORMAT, known, write_json
 
 MODEL, EFFORT, TIMEOUT = "opus", "medium", 900
 
 
 class EyesError(Exception):
     """The agent gave no usable answer. Never read as "nothing wrong"."""
+
+
+class Misshapen(EyesError):
+    """It answered this one question in a wrong shape; it may well answer the next."""
 
 
 @dataclass
@@ -108,7 +112,7 @@ class Eyes:
             data = json.loads(path.read_text())
         except (OSError, ValueError):
             return {}
-        return data if isinstance(data, dict) else {}
+        return known(data, path) if isinstance(data, dict) else {}
 
     def past_costs(self):
         costs = (self._read(p).get("cost_usd") for p in self.folder.glob("*.json"))
@@ -138,7 +142,7 @@ class Eyes:
         self.asked += 1
         self.spent += cost or 0
         if wrong := misfit(answer, q.schema):
-            raise EyesError(f"{q.name}: {wrong}")
+            raise Misshapen(f"{q.name}: {wrong}")
         record = {"format": FORMAT, "question": q.name, "pages": q.pages, "fingerprint": q.fingerprint(self.model, self.effort),
                   "images": {Path(p).name: sha256(p) for p in q.images}, "model": self.model, "effort": self.effort,
                   "date": str(dt.date.today()), "cost_usd": cost, "answer": answer}

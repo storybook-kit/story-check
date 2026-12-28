@@ -56,6 +56,10 @@ class Ledger:
 
     def __init__(self, path):
         self.path = Path(path)
+        self.read()
+
+    def read(self):
+        """Take in the file as it is now: somebody may have declined a finding while an agent was looking."""
         self.records = {}
         if self.path.is_file():
             self.records = {r["key"]: r for r in json.loads(self.path.read_text())["findings"]}
