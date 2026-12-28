@@ -38,7 +38,7 @@ def _prompt(edition, pages, marks):
 
 
 def question(edition):
-    pages = sorted(edition.pages, key=place_key)
+    pages = list(edition.pages)     # as the table lists them: names such as "closing" and "back" do not say where they stand
     if not pages:
         return None
     schema = obj(story=TEXT, pictures=array(obj(at=TEXT, happens=TEXT)),
