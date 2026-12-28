@@ -27,8 +27,8 @@ KINDS = ("first", "correction", "new-edition")
 CHANNELS = ("shelf", "print", "ebook", "shop", "film")
 # a digital copy, a printed book and a film are bought apart, so one product never mixes them
 SOLD_AS = {"shelf": "digital", "ebook": "digital", "shop": "digital", "print": "print", "film": "film"}
-ALL_FILES = "every page and file of this record"
-NO_COPY = "no copy outside this computer is written down (release copy)"
+# what a copy holds: the pages, the published files, both, or something the record does not list, such as the art before lettering
+HOLDS = ("all", "pages", "files", "other")
 ISBN_RULE = ("ISBN Users' Manual, 6.2: a separate ISBN is assigned for significant changes to any part of a publication; "
              "corrected misprints, a new cover design and a new price keep it")
 KDP_RULE = "KDP: a page count that changes by more than 10% needs a new edition (https://kdp.amazon.com/en_US/help/topic/G202176900)"
@@ -139,7 +139,7 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
            "public_note": public_note, "reason": reason,
            "findings": _kept(findings), "gate_was_closed": list(gate)}
     _write_new(folder(book, product) / f"{rec['number']}.json", rec, f"release {rec['number']} of {product}")
-    _add_copies(book, rec, copies, ALL_FILES, rec["date"])
+    _copies_of_new(book, rec, copies)
     return rec
 
 
@@ -155,39 +155,59 @@ def preview(book, edition, *, date, seen_by, public_note, reason, files=(), outs
            **draft(book, edition), "files": _published(files, book), "changes": differences(before[-1], draft(book, edition)) if before else None,
            "public_note": public_note, "reason": reason, "findings": _kept(findings), "gate_was_closed": list(gate)}
     _write_new(folder(book, product) / "previews" / f"{rec['number']}.json", rec, f"preview {rec['number']} of {product}")
-    _add_copies(book, rec, copies, ALL_FILES, rec["date"])
+    _copies_of_new(book, rec, copies)
     return rec
 
 
-def _copies_path(book, rec):
-    return folder(book, rec["product"]) / "copies" / f"{'preview' if rec['kind'] == 'preview' else 'release'}-{rec['number']}.json"
+def _copies_folder(book, rec):
+    return folder(book, rec["product"]) / "copies" / f"{'preview' if rec['kind'] == 'preview' else 'release'}-{rec['number']}"
 
 
 def copies(book, rec):
     """Where the files of a release or preview are kept outside this computer, oldest entry first."""
-    path = _copies_path(book, rec)
-    return _read(path)["copies"] if path.exists() else []
+    out = []
+    for path in sorted(_copies_folder(book, rec).glob("*.json"), key=lambda p: int(p.stem)):
+        entry = _read(path)
+        if not isinstance(entry, dict) or not {"at", "holds", "note", "date"} <= entry.keys() or entry["holds"] not in HOLDS:
+            raise ReleaseError(f"{path} is damaged: put it back from a copy, or delete it and write the place down again")
+        out.append(entry)
+    return out
 
 
-def add_copy(book, rec, *, at, date, what=ALL_FILES):
-    """Write down one more place where the files of a release or preview are kept. The tool cannot look there: it keeps what it is told."""
-    if not what.strip():
-        raise ReleaseError("say what is kept there")
+def add_copy(book, rec, *, at, date, holds="all", note=""):
+    """Write down one more place where files of a release or preview are kept. The tool cannot look there: it keeps what it is told."""
+    if holds not in HOLDS:
+        raise ReleaseError(f"a copy holds one of {', '.join(HOLDS)}")
+    if holds == "other" and not note.strip():
+        raise ReleaseError("say in the note what is kept there")
     _check_places(book, [at])
-    _add_copies(book, rec, [at], what, str(_date(date)))
+    number = max((int(p.stem) for p in _copies_folder(book, rec).glob("*.json")), default=0) + 1
+    entry = {"format": FORMAT, "at": at, "holds": holds, "note": note, "date": str(_date(date))}
+    _write_new(_copies_folder(book, rec) / f"{number}.json", entry, f"copy {number}")
     return copies(book, rec)
 
 
-def _add_copies(book, rec, places, what, date):
-    if places:
-        entries = copies(book, rec) + [{"at": p, "what": what, "date": date} for p in places]
-        write_json(_copies_path(book, rec), {"format": FORMAT, "copies": entries})
+def not_copied(book, rec):
+    """The parts of a release or preview, `pages` and `files`, that no copy outside this computer is written down for."""
+    held = {c["holds"] for c in copies(book, rec)}
+    return [part for part in ("pages", "files") if rec[part] and not held & {part, "all"}]
+
+
+def _copies_of_new(book, rec, places):
+    for place in places:
+        try:
+            add_copy(book, rec, at=place, date=rec["date"])
+        except (OSError, ReleaseError) as e:
+            raise ReleaseError(f"{'preview' if rec['kind'] == 'preview' else 'release'} {rec['number']} is recorded, but not its copy at {place} ({e}): do not record it again, "
+                               "add the copy with `release copy`") from None
 
 
 def _check_places(book, places):
     for place in places:
         if not place.strip():
             raise ReleaseError("say where the copy is kept")
+        if "@" in place.partition("://")[2].partition("/")[0]:
+            raise ReleaseError("a place is a name or an address, never one with a password in it")
         path = Path(place).expanduser()
         if path.exists() and path.stat().st_dev == book.folder.stat().st_dev:
             raise ReleaseError(f"{place} is on the same disk as the book, so it is lost together with it: name a place outside this computer")

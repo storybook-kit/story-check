@@ -221,8 +221,14 @@ def _note(rec):
 
 
 def _copies_note(book, rec):
-    kept = releases.copies(book, rec)
-    return "".join(f"\n    kept at: {c['at']} ({c['what']}, {c['date']})" for c in kept) or f"\n    {releases.NO_COPY}"
+    out = [f"kept at: {c['at']} ({', '.join(filter(None, (c['holds'], c['note'], c['date'])))})" for c in releases.copies(book, rec)]
+    if missing := releases.not_copied(book, rec):
+        out.append(_no_copy(missing))
+    return "".join(f"\n    {line}" for line in out)
+
+
+def _no_copy(parts):
+    return f"no copy of the {' and '.join(parts)} outside this computer is written down (release copy)"
 
 
 def _say(args, data, text):
@@ -296,23 +302,21 @@ def cmd_release_copy(args):
     rec = next((r for r in those if r["number"] == number), None)
     if not rec:
         raise ValueError(f"{args.target} has no {what} {number}")
-    kept = releases.add_copy(book, rec, at=args.at, date=args.date, what=args.what)
-    _say(args, {"copies": kept}, _note(rec) + _copies_note(book, rec))
+    kept = releases.add_copy(book, rec, at=args.at, date=args.date, holds=args.holds, note=args.note)
+    _say(args, {**rec, "copies": kept}, _note(rec) + _copies_note(book, rec))
     return 0
 
 
 def cmd_release_check(args):
     book, done, shown = _kept(args)
-
-    def wrong(rec):
-        return releases.problems(rec, args.series) + ([] if releases.copies(book, rec) else [releases.NO_COPY])
-
-    bad = {r["number"]: found for r in done if (found := wrong(r))}
-    gone = {r["number"]: found for r in shown if (found := wrong(r))}
+    bad, gone = ({r["number"]: found for r in those if (found := releases.problems(r, args.series))} for those in (done, shown))
+    bare, bare_shown = ({r["number"]: parts for r in those if (parts := releases.not_copied(book, r))} for those in (done, shown))
     lines = [f"{what} {n}: {p}" for what, those in (("release", bad), ("preview", gone)) for n, found in those.items() for p in found]
-    _say(args, {"checked": len(done), "problems": bad, "previews_checked": len(shown), "preview_problems": gone},
+    lines += [f"{what} {n}: {_no_copy(parts)}" for what, those in (("release", bare), ("preview", bare_shown)) for n, parts in those.items()]
+    _say(args, {"checked": len(done), "problems": bad, "previews_checked": len(shown), "preview_problems": gone,
+                "no_copy": bare, "previews_no_copy": bare_shown},
          "\n".join(lines) or f"{len(done)} releases and {len(shown)} previews can be made again exactly, and each names a copy outside this computer.")
-    return 1 if bad or gone else 0
+    return 1 if lines else 0
 
 
 def cmd_release_compare(args):
@@ -367,8 +371,9 @@ def _release_parsers(parent):
     which = k.add_mutually_exclusive_group(required=True)
     which.add_argument("--release", type=int, metavar="N")
     which.add_argument("--preview", type=int, metavar="N")
-    k.add_argument("--at", required=True, metavar="PLACE", help="a link, a folder in a cloud drive, the name of a disk")
-    k.add_argument("--what", default=releases.ALL_FILES, help="what is kept there (default: %(default)s)")
+    k.add_argument("--at", required=True, metavar="PLACE", help="a folder in a cloud drive, the name of a disk, an address; never a link that lets its reader in")
+    k.add_argument("--holds", choices=releases.HOLDS, default="all", help="the pages, the published files, all of both (the default), or other: art the record does not list")
+    k.add_argument("--note", default="", help="more about what is kept there; needed with --holds other")
     k.add_argument("--date", required=True, help="YYYY-MM-DD, when it was seen there")
     c = add("case", cmd_release_case, "every changed page before and after, for the owner's decision", "BOOK/EDITION")
     c.add_argument("--out", type=Path, required=True, help="the HTML page to write")

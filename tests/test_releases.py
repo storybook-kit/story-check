@@ -133,10 +133,10 @@ class Releases(unittest.TestCase):
         rec = self.record(copies=["https://drive.example/candle"])
         self.assertEqual((rec["number"], rec["kind"], rec["changes"]["changed"]), (1, "first", ["1", "2", "3", "4", "5"]))
         code, out, _ = cli("-s", self.root, "release", "check", "long-candle/storybook")
-        self.assertEqual((code, out), (1, f"preview 1: {releases.NO_COPY}\n"))
-        code, out, err = cli("-s", self.root, "release", "copy", "long-candle/storybook", "--preview", 1, "--at", "the blue disk", "--what", "the pages",
+        self.assertEqual((code, out), (1, "preview 1: no copy of the pages outside this computer is written down (release copy)\n"))
+        code, out, err = cli("-s", self.root, "release", "copy", "long-candle/storybook", "--preview", 1, "--at", "the blue disk", "--holds", "pages",
                              "--date", "2026-01-03")
-        self.assertEqual((code, out.splitlines()[-1]), (0, "    kept at: the blue disk (the pages, 2026-01-03)"), err)
+        self.assertEqual((code, out.splitlines()[-1]), (0, "    kept at: the blue disk (pages, 2026-01-03)"), err)
         code, out, _ = cli("-s", self.root, "release", "check", "long-candle/storybook")
         self.assertEqual((code, out), (0, "1 releases and 1 previews can be made again exactly, and each names a copy outside this computer.\n"))
         with self.assertRaises(releases.ReleaseError):
@@ -153,8 +153,29 @@ class Releases(unittest.TestCase):
         self.assertEqual((path.read_bytes(), len(releases.load(bk, "storybook"))), (before, 1))
         self.assertEqual(cli("-s", self.root, "release", "copy", "long-candle/storybook", "--release", 7, "--at", "x", "--date", "2026-01-11")[0], 2)
 
+    def test_a_copy_of_some_files_is_not_a_copy_of_all(self):
+        rec, bk = self.record(files=[self.root / "books/long-candle/story.md"]), self.edition()[0]
+        releases.add_copy(bk, rec, at="the blue disk", date="2026-01-11", holds="pages")
+        releases.add_copy(bk, rec, at="the red disk", date="2026-01-11", holds="other", note="the art before lettering")
+        self.assertEqual(releases.not_copied(bk, rec), ["files"])
+        code, out, _ = cli("-s", self.root, "--json", "release", "check", "long-candle/storybook")
+        self.assertEqual((code, json.loads(out)["no_copy"], json.loads(out)["problems"]), (1, {"1": ["files"]}, {}))
+        releases.add_copy(bk, rec, at="the green disk", date="2026-01-11", holds="files")
+        self.assertEqual(releases.not_copied(bk, rec), [])
+        with self.assertRaisesRegex(releases.ReleaseError, "in the note"):
+            releases.add_copy(bk, rec, at="the red disk", date="2026-01-11", holds="other")
+
+    def test_a_damaged_copy_is_named_and_a_failed_one_does_not_ask_for_a_second_record(self):
+        rec, bk = self.record(copies=["the blue disk"]), self.edition()[0]
+        (self.root / "books/long-candle/releases/storybook/copies/release-1/1.json").write_text('{"at": "x"}')
+        with self.assertRaisesRegex(releases.ReleaseError, "damaged"):
+            releases.copies(bk, rec)
+        with mock.patch.object(releases, "add_copy", side_effect=OSError("disk full")), self.assertRaisesRegex(releases.ReleaseError, "do not record it again"):
+            releases.preview(*self.edition(), date="2026-01-03", seen_by="Ann", public_note="x", reason="y", copies=["the blue disk"])
+        self.assertEqual(len(releases.previews(bk, "storybook")), 1)
+
     def test_a_copy_on_the_same_disk_is_no_copy(self):
-        for place, says in ((str(self.root), "same disk"), (" ", "say where")):
+        for place, says in ((str(self.root), "same disk"), (" ", "say where"), ("https://ann:secret@drive.example/x", "password")):
             with self.assertRaisesRegex(releases.ReleaseError, says):
                 self.record(copies=[place])
         self.assertEqual(releases.load(self.edition()[0], "storybook"), [])
