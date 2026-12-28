@@ -84,7 +84,7 @@ class Review:
 
     def findings(self):
         """(findings, covered) of the free checks and of every answer that is kept. What is due is not covered."""
-        found = state.check(self.bible, self.edition) + words.check_edition(self.bible, self.edition)
+        found = state.check(self.bible, self.edition, self.bible.stories.get(self.book.story, {}).get("date")) + words.check_edition(self.bible, self.edition)
         covered = {(c, page_of(r["at"])): "" for r in self.edition.pictures for c in ("state", "words")}
         kept = {q.name: a for q in self.questions() if (a := self.eyes.kept(q)) is not None}
         seen = []

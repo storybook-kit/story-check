@@ -31,7 +31,20 @@ class Releases(unittest.TestCase):
         self.assertEqual(self.record(kind="correction")["edition"], 1)
         rec = self.record("faulty", kind="new-edition", isbn=ISBN_B)
         self.assertEqual((rec["number"], rec["edition"]), (3, 2))
-        self.assertEqual(rec["changes"], {"changed": ["1", "2", "3", "4", "5"], "added": [], "removed": [], "text": False})
+        self.assertEqual(rec["changes"], {"changed": ["1", "2", "3", "4", "5"], "added": [], "removed": [], "text": False, "words": []})
+
+    def test_the_words_in_the_pictures_are_compared(self):
+        first = self.record()
+        b, e = self.edition()
+        e.pictures[3]["words"] = ["He walked until he was dry."]
+        diff = releases.differences(first, releases.draft(b, e))
+        self.assertEqual((diff["changed"], diff["text"], diff["words"]), ([], False, [e.pictures[3]["at"]]))
+        case = self.root / "case.html"
+        releases.case(first, releases.draft(b, e), [], case, self.root)
+        self.assertIn(f"the words in the pictures changed in {e.pictures[3]['at']}", case.read_text())
+        # a release recorded before the words were kept says nothing about them
+        old = {k: v for k, v in first.items() if k != "words"}
+        self.assertIn("not known", releases.words_note(releases.differences(old, releases.draft(b, e))))
 
     def test_refusals(self):
         with self.assertRaisesRegex(releases.ReleaseError, "gate is closed"):

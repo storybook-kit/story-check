@@ -8,6 +8,7 @@ A picture that shows several moments at once (one character three times on a spr
 """
 from __future__ import annotations
 
+from .bible import within
 from .findings import Finding
 
 CHECKER = "state"
@@ -40,7 +41,7 @@ def moments(row):
     return out
 
 
-def _references(bible, row):
+def _references(bible, row, date):
     at = row["at"]
     for who in row.get("who", {}):
         if who not in bible.characters:
@@ -50,6 +51,9 @@ def _references(bible, row):
         if prop not in bible.props:
             yield Finding(CHECKER, at, prop, "unknown", f"{prop} is not a prop in the bible", "SMALL",
                           repair="Add the prop to the bible, or correct the name.")
+        elif date and not within(date, bible.props[prop]):
+            yield Finding(CHECKER, at, prop, "out-of-time", f"{prop} is in the picture, and the bible has it only {_span(bible.props[prop])}; the story is on {date}", "DISTRACTS",
+                          "It is there before it came, or after it was gone.", "Take it out, or correct its dates in the bible.", bible.rule_id(bible.props[prop]))
     if row.get("place") and row["place"] not in bible.places:
         yield Finding(CHECKER, at, row["place"], "unknown", f"{row['place']} is not a place in the bible", "SMALL",
                       repair="Add the place to the bible, or correct the name.")
@@ -57,6 +61,10 @@ def _references(bible, row):
         if name in row.get("who", {}) or name in row.get("props", {}):
             yield Finding(CHECKER, at, name, "both", f"{name} is listed as shown and as absent", "DISTRACTS",
                           repair="Keep one of the two.")
+
+
+def _span(entry):
+    return " ".join(f"{word} {entry[word]}" for word in ("from", "until") if word in entry)
 
 
 def _holding(row):
@@ -176,13 +184,13 @@ def unbent(bible, edition, found):
     return kept
 
 
-def check(bible, edition):
-    """Findings for one edition's state table."""
+def check(bible, edition, date=None):
+    """Findings for one edition's state table. `date` is the day of the story, for props that exist only at some time."""
     carried = tuple(bible.series.get("continuity", {}).get("carries", CARRIED))
     people, props, clock, day = {}, {}, {}, None
     out = []
     for row in (m for picture in edition.pictures for m in moments(picture)):
-        out += _references(bible, row)
+        out += _references(bible, row, date)
         out += _holding(row)
         if row.get("aside"):
             continue

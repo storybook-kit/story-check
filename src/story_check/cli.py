@@ -326,7 +326,7 @@ def cmd_release_compare(args):
         if n not in numbers:
             raise ValueError(f"{args.target} has no release {n}")
     diff = releases.differences(numbers[args.old], numbers[args.new])
-    _say(args, diff, "\n".join(f"{k}: {', '.join(diff[k]) or 'none'}" for k in ("changed", "added", "removed")) + f"\ntext: {'changed' if diff['text'] else 'the same'}")
+    _say(args, diff, "\n".join(f"{k}: {', '.join(diff[k]) or 'none'}" for k in ("changed", "added", "removed")) + f"\ntext: {'changed' if diff['text'] else 'the same'}\n{releases.words_note(diff)}")
     return 0
 
 

@@ -85,10 +85,22 @@ def pages(edition):
 
 
 def differences(old, new):
-    """Pages that were changed, added and removed from one release (or page list) to another."""
+    """Pages that were changed, added and removed from one release (or page list) to another.
+
+    `text`: the story's text changed. `words`: the pictures whose balloons, captions and sounds changed, or None when that
+    is not known, because one of the two has no words in its table or was recorded before they were kept.
+    """
+    said, says = old.get("words"), new.get("words")
     a, b = old["pages"], new["pages"]
     return {"changed": [p for p in b if p in a and a[p]["sha256"] != b[p]["sha256"]], "added": [p for p in b if p not in a],
-            "removed": [p for p in a if p not in b], "text": old.get("text_sha256") != new.get("text_sha256")}
+            "removed": [p for p in a if p not in b], "text": old.get("text_sha256") != new.get("text_sha256"),
+            "words": sorted((at for at in {*said, *says} if said.get(at) != says.get(at)), key=place_key) if said and says else None}
+
+
+def words_note(diff):
+    if diff["words"] is None:
+        return "whether the words in the pictures changed is not known"
+    return f"the words in the pictures changed in {', '.join(diff['words'])}" if diff["words"] else "the words in the pictures are the same"
 
 
 def _isbn(value):
@@ -103,7 +115,8 @@ def _text_hash(book):
 
 
 def draft(book, edition):
-    return {"pages": pages(edition), "text_sha256": _text_hash(book)}
+    words = {r["at"]: [r["words"]] if isinstance(r["words"], str) else list(r["words"]) for r in edition.pictures if r.get("words")}
+    return {"pages": pages(edition), "text_sha256": _text_hash(book), "words": words}
 
 
 def record(book, edition, *, kind, channel, date, approved_by, public_note, reason, files=(), isbn=None, outside_number=None, gate=(), past=False,
@@ -282,7 +295,7 @@ def case(old, new, findings, out, series):
         why = "".join(f"<li>{e(f['at'])}: {e(f['wrong'])}</li>" for f in findings if f["at"].split(" ")[0].split(".")[0] == page)
         rows.append(f"<h2>Page {e(page)}</h2><ul>{why}</ul><table><tr><th>before</th><th>after</th></tr><tr>{''.join(cells)}</tr></table>")
     share = abs(count[1] - count[0]) / count[0] if count[0] else 0
-    facts = [f"{len(diff['changed'])} pages changed, {len(diff['added'])} added, {len(diff['removed'])} removed; the text {'changed' if diff['text'] else 'did not change'}.",
+    facts = [f"{len(diff['changed'])} pages changed, {len(diff['added'])} added, {len(diff['removed'])} removed; the story's text {'changed' if diff['text'] else 'did not change'}; {words_note(diff)}.",
              ISBN_RULE + ".", KDP_RULE + f". Here: {count[0]} to {count[1]} pages, {share:.0%}."]
     out.write_text('<!doctype html><meta charset="utf-8"><title>Correction or new edition?</title><style>body{font:16px sans-serif;margin:2em;max-width:1200px}'
                    "img{width:100%}td,th{width:50%;vertical-align:top;text-align:left}table{width:100%}</style><h1>Correction or new edition?</h1>"

@@ -173,6 +173,7 @@ def _cross_check(b, problems):
                 if other not in b.places:
                     problems.append(f"place {p['id']}: {part.get('id')} joins {other}, which is not a place")
     for p in b.props.values():
+        _check_span(p, f"prop {p['id']}", problems)
         if p.get("size", "any") not in SIZE_WAYS:
             problems.append(f"prop {p['id']}: size is not one of {', '.join(SIZE_WAYS)}")
         if p.get("against") and p["against"] not in b.characters:

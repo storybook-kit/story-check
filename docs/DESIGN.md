@@ -46,6 +46,7 @@ id = "candle"
 measure = "height against Nib standing"
 size = "only-shrinks"
 size_at = { bridge = 0.5, stairs = 0.35 }   # a size for each station of the way
+from = 2001-06-01             # and `until`: earlier books are never asked about it, so adding it does not make their pages due again
 rule = { id = "CANDLE-SHRINKS", source = "script", date = 2026-01-05 }
 
 # places.toml
@@ -97,7 +98,7 @@ A finding has page and panel, checker, rule id, what is wrong, what a reader wou
 
 **Two orders, kept apart.** Story order comes from dates in the timeline. A series says whether volumes go by story time, by release, or do not exist. Release order is the number within the volume, with date and edition. The volume on a cover, its name on the back cover and the list of stories by volume are checked against the story's date and the stage in the pictures.
 
-**A release** has a number, date, channel, exact files with hashes, the version of each picture's record, the hash of the text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page. Where its files are kept outside this computer stands beside it, in `copies/release-N/`, one file for each place, since copies are often made later. Places are added and never rewritten, so two computers can add their own; one that no longer holds is deleted by hand. A release whose pages or files have no place fails the check, also one recorded before places existed: `release copy` for each mends that. A story-check older than this ignores the folder.
+**A release** has a number, date, channel, exact files with hashes, the version of each picture's record, the hash of the text, the words of each picture, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page. Where its files are kept outside this computer stands beside it, in `copies/release-N/`, one file for each place, since copies are often made later. Places are added and never rewritten, so two computers can add their own; one that no longer holds is deleted by hand. A release whose pages or files have no place fails the check, also one recorded before places existed: `release copy` for each mends that. A story-check older than this ignores the folder.
 
 | | Correction | New edition |
 |---|---|---|
