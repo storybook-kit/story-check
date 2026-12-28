@@ -56,6 +56,24 @@ left_to_right = ["mill", "stream", "bridge", "stairs", "blue-door"]
 count = { stairs = 3 }
 rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05 }
 
+# questions.toml: asked of every picture that shows a prop, or is beside a part of a place, with `ask = ["way-round"]`,
+# and of every picture whose own row says so
+[[question]]
+id = "way-round"
+ask = "Between which things does the path run?"
+options = ["through the gate", "round the end of the fence", "no gate is seen", "cannot tell"]
+expect = ["through the gate", "no gate is seen", "cannot tell"]
+believes = "He could walk round it, so the struggle at the gate is needless."
+repair = "Paint the gate across the path, with fence on both sides."
+rule = { id = "NO-WAY-ROUND", source = "owner", date = 2026-01-06, grade = "DISTRACTS" }
+
+[[question]]
+id = "far-side"
+ask = "Where are the ends of the branch?"
+options = ["outside, behind the door frame", "inside, in front of it", "one of each", "no branch is seen"]
+expect = ["outside, behind the door frame", "no branch is seen"]
+rule = { id = "TOO-BIG-FAR-SIDE", source = "owner", date = 2026-01-06, grade = "DISTRACTS" }
+
 # state.toml: what each picture must show
 [[picture]]
 at = "4.2"                    # page 4, panel 2

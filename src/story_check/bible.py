@@ -24,6 +24,7 @@ LISTS = {
     "timeline": "story",
     "style": "edition",
     "facts": "fact",
+    "questions": "question",
 }
 
 
@@ -58,6 +59,7 @@ class Bible:
     stories: dict = field(default_factory=dict)
     editions: dict = field(default_factory=dict)
     facts: dict = field(default_factory=dict)
+    questions: dict = field(default_factory=dict)
     watches: list = field(default_factory=list)
     volumes: list = field(default_factory=list)
     rules: dict = field(default_factory=dict)
@@ -149,7 +151,21 @@ def _check_span(entry, where, problems):
     return True
 
 
+def _check_questions(b, problems):
+    for q in b.questions.values():
+        where = f"question {q['id']}"
+        if missing := [k for k in ("ask", "options", "expect") if not q.get(k)]:
+            problems.append(f"{where}: no {' and no '.join(missing)}")
+            continue
+        expect = q["expect"] if isinstance(q["expect"], list) else [q["expect"]]
+        problems += [f"{where}: expects {e!r}, which is not one of its options" for e in expect if e not in q["options"]]
+    parts = [(f"place {p['id']}: {m.get('id')}", m) for p in b.places.values() for m in p.get("landmark", [])]
+    for where, entry in [(f"prop {p['id']}", p) for p in b.props.values()] + parts:
+        problems += [f"{where}: asks {name}, which is not a question" for name in entry.get("ask", []) if name not in b.questions]
+
+
 def _cross_check(b, problems):
+    _check_questions(b, problems)
     for c in b.characters.values():
         where, last = f"character {c['id']}", None
         for stage in c.get("stage", []):
@@ -238,6 +254,7 @@ def load(root):
         _collect_rules(items, key, b, problems)
     b.characters, b.places, b.props = found["characters"], found["places"], found["props"]
     b.stories, b.editions, b.facts = found["timeline"], found["style"], found["facts"]
+    b.questions = found["questions"]
     _cross_check(b, problems)
     if problems:
         raise BibleError(problems)

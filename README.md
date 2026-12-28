@@ -67,6 +67,7 @@ Measured sizes are read from boxes drawn by eye, good to about a quarter. They a
 | `bible/characters.toml` | each character's stages, with dates, height and look |
 | `bible/places.toml` | what lies left and right of what, where a place leads, its parts with color and count, questions to ask of every picture |
 | `bible/props.toml` | whether a thing may grow or shrink, its size at each station, its states |
+| `bible/questions.toml` | questions with their options and the expected answers, each written once and asked of the pictures it is meant for |
 | `bible/timeline.toml` | each story's date, season, stages, home and volume; words that may not appear before a date |
 | `books/BOOK/book.toml` | which story it is, and where its text is |
 | `books/BOOK/EDITION/state.toml` | one row for each picture |

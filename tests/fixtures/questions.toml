@@ -1,0 +1,8 @@
+[[question]]
+id = "way-round"
+ask = "Where does the path run?"
+options = ["over the stream", "round the end of the stream", "no path is seen", "cannot tell"]
+expect = ["over the stream", "no path is seen", "cannot tell"]
+believes = "He need not get wet at all."
+repair = "Paint the stream across the whole path."
+rule = { id = "NO-WAY-ROUND", source = "owner", date = 2026-01-06, grade = "BREAKS" }

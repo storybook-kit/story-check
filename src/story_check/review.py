@@ -76,6 +76,7 @@ class Review:
             rows = [r for r in self.edition.pictures if page_of(r["at"]) == page]
             b = self.bible
             parts += [rows, [b.places.get(r.get("place")) for r in rows], [b.props.get(p) for r in rows for p in r.get("props", {})]]
+            parts += [q for r in rows for q in state.named_questions(b, r)]
         elif checker == "lettering":
             parts.append(lettering.expected(self.bible, self.book, self.edition, page))
         elif checker in ("likeness", "setting"):
