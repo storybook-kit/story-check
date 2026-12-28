@@ -21,6 +21,8 @@ def line(rec):
         parts.append(f"    a reader would believe: {rec['believes']}")
     if rec["repair"]:
         parts.append(f"    repair: {rec['repair']}")
+    if rec.get("decided"):
+        parts.append(f"    decided by {rec['decided']['by']}, {rec['decided']['date']}: {rec['decided']['repair']}")
     if rec.get("key"):
         parts.append(f"    id: {rec['key']}")
     return "\n".join(parts)
@@ -66,7 +68,7 @@ def cmd_run(args):
             name = f"{book.id}/{edition}".rstrip("/")
             if args.eyes:
                 try:
-                    failed += [f"{name} {w}" for w in review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True))]
+                    failed += [f"{name} {w}" for w in review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True), args.again)]
                 except EyesError as e:
                     failed.append(f"{name}: {e}")
                     args.eyes = False       # the agent itself does not work: the next question would fail too
@@ -148,6 +150,14 @@ def cmd_decline(args):
     ledger.decline(args.id, args.by, args.reason)
     ledger.save()
     print(f"{args.id} declined by {args.by}: {args.reason}")
+    return 0
+
+
+def cmd_decide(args):
+    ledger = _ledger(args)
+    ledger.decide(args.id, args.by, args.repair)
+    ledger.save()
+    print(f"{args.id} stays open until this is done: {args.repair}")
     return 0
 
 
@@ -318,6 +328,7 @@ def parser():
     r = sub.add_parser("run", help="check a book, one of its editions, or the whole series")
     r.add_argument("--dry-run", action="store_true", help="write no findings")
     r.add_argument("--eyes", action="store_true", help="ask an agent to look at every page that is due; costs money or usage")
+    r.add_argument("--again", action="store_true", help="with --eyes: ask again although nothing changed; what an earlier look found stays open")
     n = sub.add_parser("plan", help="list the questions run --eyes would ask; costs nothing")
     for x, act in ((r, cmd_run), (n, cmd_plan)):
         x.add_argument("target", nargs="?", help="BOOK or BOOK/EDITION; the whole series when left out")
@@ -345,6 +356,12 @@ def parser():
     f.add_argument("target")
     f.add_argument("--status", choices=("open", "repaired", "declined", "all"), default="open")
     f.set_defaults(run=cmd_findings)
+    c = sub.add_parser("decide", help="write down which repair will be made; the finding stays open until it is seen")
+    c.add_argument("target", metavar="BOOK[/EDITION]")
+    c.add_argument("id")
+    c.add_argument("--by", required=True)
+    c.add_argument("--repair", required=True)
+    c.set_defaults(run=cmd_decide)
     d = sub.add_parser("decline", help="close a finding without a repair")
     d.add_argument("target")
     d.add_argument("id")

@@ -79,6 +79,8 @@ class Ledger:
                 rec["first_seen"] = old["first_seen"]
                 if old["status"] == DECLINED:
                     rec["status"], rec["declined"] = DECLINED, old["declined"]
+                if "decided" in old:
+                    rec["decided"] = old["decided"]
             self.records[f.key] = rec
         for key, rec in self.records.items():
             if rec["status"] != OPEN or key in keys:
@@ -98,6 +100,14 @@ class Ledger:
         rec = self.records[key]
         rec["status"] = DECLINED
         rec["declined"] = {"by": by, "reason": reason, "date": str(today or dt.date.today())}
+
+    def decide(self, key, by, repair, today=None):
+        """Write down which repair will be made. The finding stays open until the repair is seen."""
+        if key not in self.records:
+            raise KeyError(f"no finding {key}")
+        if not by.strip() or not repair.strip():
+            raise ValueError("a decision needs a name and the repair")
+        self.records[key]["decided"] = {"by": by, "repair": repair, "date": str(today or dt.date.today())}
 
     def with_status(self, status):
         return ranked(r for r in self.records.values() if r["status"] == status)

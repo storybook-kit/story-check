@@ -13,6 +13,7 @@ story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not 
 story-check -s SERIES run BOOK/EDITION --eyes    # let it look at those pages
 story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition may be exported
 story-check -s SERIES findings BOOK/EDITION      # what is still open
+story-check -s SERIES decide BOOK/EDITION ID --by NAME --repair "Paint the door blue."
 story-check -s SERIES decline BOOK/EDITION ID --by NAME --reason "It is a dream."
 ```
 
@@ -52,7 +53,7 @@ On a finished 16-page comic with nine known story breaks, the picture checker fo
 - How size differences are graded was adjusted after the first run on that same comic.
 - The blind reader, which had no such help, saw eight of the nine and called three of them BREAKS THE STORY. So the table is worth its work, and the reader catches what nobody thought to put in it.
 
-An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book.
+An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book. `run --eyes --again` gives you a second reading of what has not changed; it adds to the findings and closes none.
 
 Measured sizes are read from boxes drawn by eye, good to about a quarter. They are only taken where a thing and its ruler are whole and equally far away.
 
@@ -74,7 +75,7 @@ Every rule has an `id`, a `source` and a `date`, and a finding names the rule it
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
-A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair.
+A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen.
 
 In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. Places with the same `home` are views of one home, and what one book says of a door must hold in the next: a landmark with `joins = ["yard", "kitchen"]` opens nowhere else, unless a view only sees it from afar (`far = true`).
 

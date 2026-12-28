@@ -11,6 +11,18 @@ SEEING = ("picture", "lettering", "likeness", "setting", "reader")
 READING = ("script", "words")
 
 
+def _put(eyes, questions, tell, again=False):
+    """Put questions to the agent one at a time, and return what it answered in a wrong shape."""
+    wrong = []
+    for i, q in enumerate(questions, 1):
+        tell(f"{q.name}: {i} of {len(questions)}")
+        try:
+            eyes.ask(q, again)
+        except Misshapen as e:
+            wrong.append(str(e))
+    return wrong
+
+
 class Review:
     def __init__(self, bible, book, edition, checkers=SEEING, page=None):
         self.bible, self.book, self.edition, self.page = bible, book, edition, page
@@ -45,20 +57,16 @@ class Review:
     def due(self):
         return [q for q in self.questions() if self.eyes.kept(q) is None]
 
-    def ask(self, tell=lambda text: None):
+    def ask(self, tell=lambda text: None, again=False):
         """Ask everything that is due, one at a time, and each question once. The reader's answer raises one more.
 
-        Returns what was answered in a wrong shape; those questions stay due.
+        `again` first asks what is not due. Returns what was answered in a wrong shape; those questions stay due.
         """
-        asked, wrong = set(), []
+        old = [q for q in self.questions() if self.eyes.kept(q) is not None] if again else []
+        asked, wrong = set(), _put(self.eyes, old, lambda text: tell(f"{text}, again"), again=True)
         while due := [q for q in self.due() if q.name not in asked]:
-            for i, q in enumerate(due, 1):
-                tell(f"{q.name}: {i} of {len(due)}")
-                asked.add(q.name)
-                try:
-                    self.eyes.ask(q)
-                except Misshapen as e:
-                    wrong.append(str(e))
+            wrong += _put(self.eyes, due, tell)
+            asked |= {q.name for q in due}
         return wrong
 
     def _basis(self, checker, page):
@@ -145,15 +153,8 @@ class TextReview:
     def due(self):
         return [q for q in self.questions().values() if self.eyes.kept(q) is None]
 
-    def ask(self, tell=lambda text: None):
-        wrong = []
-        for q in self.due():
-            tell(q.name)
-            try:
-                self.eyes.ask(q)
-            except Misshapen as e:
-                wrong.append(str(e))
-        return wrong
+    def ask(self, tell=lambda text: None, again=False):
+        return _put(self.eyes, self.questions().values() if again else self.due(), tell, again)
 
     def update(self, save=True):
         story = self.bible.stories.get(self.book.story)
@@ -166,7 +167,12 @@ class TextReview:
                 # what the last reading found stays open until the new text has been read
                 covered.pop((name, ""), None)
             else:
-                found += script.check_answer(self.bible, answer) if name == "script" else words.check_answer(answer)
+                # it rests on the text and on what the text was read against, so a second reading that misses it does not close it
+                covered[name, ""] = digest(q.prompt)
+                read = script.check_answer(self.bible, answer) if name == "script" else words.check_answer(answer)
+                for f in read:
+                    f.basis = {"": covered[name, ""]}
+                found += read
         self.ledger.read()
         self.ledger.merge(found, covered)
         if save:

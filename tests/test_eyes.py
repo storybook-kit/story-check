@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from story_check import bible, book, eyes, lettering, picture, review, words
+from story_check import bible, book, eyes, lettering, picture, reader, review, words
 from test_checks import FIXTURES, cli, copy_of
 
 STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
@@ -48,6 +48,20 @@ class Asking(unittest.TestCase):
         page.write_bytes(page.read_bytes() + b"changed")
         _, out, _ = cli("-s", root, "plan", "long-candle/good")
         self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "lettering-3", "likeness-nib-3", "reader"])
+
+    def test_a_second_reading_that_misses_a_fault_does_not_close_it(self):
+        root = copy_of(self, "drawn")
+        story = root / "books/warm-evening/story.md"
+        def wrong():
+            _, out, _ = cli("-s", root, "findings", "warm-evening")
+            return "frozen in the night" in out
+        cli("-s", root, "run", "warm-evening")
+        with agent(FIXTURES / "nothing-wrong.json"):
+            cli("-s", root, "run", "warm-evening", "--eyes", "--again")
+            self.assertTrue(wrong())
+            story.write_text(story.read_text().replace("had frozen in the night", "was low"))
+            cli("-s", root, "run", "warm-evening", "--eyes")
+            self.assertFalse(wrong())
 
     def test_no_answer_is_never_a_pass(self):
         root = copy_of(self, "drawn")
@@ -113,6 +127,22 @@ class Asking(unittest.TestCase):
         with agent(FIXTURES / "nothing-wrong.json"):
             code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
         self.assertNotEqual(code, 2, err)
+
+
+class Decisions(unittest.TestCase):
+    def test_a_decided_repair_keeps_the_finding_open(self):
+        root = copy_of(self, "drawn")
+        _, out, _ = cli("-s", root, "--json", "run", "long-candle/faulty")
+        key = json.loads(out)["findings"][0]["key"]
+        self.assertEqual(cli("-s", root, "decide", "long-candle/faulty", key, "--by", "Ann", "--repair", "Shorten it.")[0], 0)
+        cli("-s", root, "run", "long-candle/faulty")
+        rec = next(f for f in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty")[1])["findings"] if f["key"] == key)
+        self.assertEqual((rec["status"], rec["decided"]["repair"]), ("open", "Shorten it."))
+
+    def test_a_reader_who_names_two_pages_means_the_first(self):
+        edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
+        problem = {"at": "3, 4", "also": [], "kind": "other", "about": "", "wrong": "w", "believes": "b", "repair": "r", "grade": "SMALL"}
+        self.assertEqual(reader.check(edition, {"problems": [problem]})[0].at, "3")
 
 
 class Gate(unittest.TestCase):

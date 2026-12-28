@@ -55,6 +55,7 @@ def check(edition, account, compared=None):
     known = {r["at"] for r in edition.pictures} | set(edition.pages)
 
     def add(at, kind, **rest):
+        at = at.split(",")[0].strip()      # "4, 5" and "4," are about page 4 first
         # a reader's own words change from one reading to the next, so the key is made of place and kind
         n = seen[at, kind] = seen.get((at, kind), 0) + 1
         out.append(Finding(CHECKER, at if at in known else page_of(at), kind if n == 1 else f"{kind} {n}", kind, **rest))
