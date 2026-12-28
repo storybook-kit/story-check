@@ -36,7 +36,15 @@ def folder(book, product):
 
 def load(book, product):
     files = sorted(folder(book, product).glob("*.json"), key=lambda p: int(p.stem))
-    return [known(json.loads(p.read_text()), p) for p in files]
+    return [_read(p) for p in files]
+
+
+def _read(path):
+    try:
+        data = json.loads(path.read_text())
+    except ValueError:
+        raise ReleaseError(f"{path} is being written, or was cut off while it was") from None
+    return known(data, path)
 
 
 def product_of(edition):
