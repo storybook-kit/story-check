@@ -29,7 +29,9 @@ class Fresh(unittest.TestCase):
         def answer(q):
             if q.name.startswith("gathered-"):
                 return {"remarks": list(remarks) if q.name == "gathered-1" else []}
-            return kept.get(q.name, {"says": f"{q.name} says: the *arm* is far too long. I like it."})
+            return kept.get(q.name, {"says": f"{q.name} says: the *arm* is far too long. I like it.", "mend": ["The arm is far too long.", "I’d make it likable"]})
+        for r in remarks:
+            r.setdefault("overall", False)
         f.eyes.kept = answer
         return f
 
@@ -38,7 +40,7 @@ class Fresh(unittest.TestCase):
         looks = fresh.of_edition(self.edition).looks()
         self.assertEqual([len([v for v, _ in looks if v.kind == k]) for k in ("alone", "book")], [10, 2])
         for view, q in looks:
-            self.assertEqual(q.prompt, fresh.ASK[view.kind])
+            self.assertEqual(q.prompt, fresh.ASK[view.kind] + fresh.MEND.format(would="would buy the book"))
         self.assertEqual(looks[-1][1].images, list(self.pages.values()))
 
     def test_the_gate_waits_for_them_and_for_every_changed_picture(self):
@@ -52,9 +54,9 @@ class Fresh(unittest.TestCase):
         self.assertIn("fresh eyes have not seen it", cli("-s", self.root, "gate", GOOD)[1])
 
     def test_only_what_two_viewers_want_mended_blocks(self):
-        two = {"what": "The arm is too long.", "pages": [], "said": [{"who": w, "words": "The arm is far too long.", "must": True} for w in "AB"]}
-        agreed = {"what": "It is likable too.", "pages": [], "said": [{"who": w, "words": "I like it.", "must": w == "A"} for w in "AB"]}
-        one = {"what": "It is likable.", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": False}]}
+        two = {"what": "The arm is too long.", "pages": [], "said": [{"who": w, "words": "The arm is far too long.", "must": "The arm is far too long"} for w in "AB"]}
+        agreed = {"what": "It is likable too.", "pages": [], "said": [{"who": w, "words": "I like it.", "must": "I'd make it likable" if w == "A" else ""} for w in "AB"]}
+        one = {"what": "It is likable.", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": ""}]}
         f = self.said(one, agreed, two)
         self.assertEqual([(r["pages"], r["what"], len(r["said"])) for r in f.remarks()], [(["1"], two["what"], 2), (["1"], agreed["what"], 2), (["1"], one["what"], 1)])
         self.assertEqual([(fresh.blocks(r), fresh.goes_along(r)) for r in f.remarks()], [(True, False), (False, True), (False, False)])
@@ -64,15 +66,16 @@ class Fresh(unittest.TestCase):
     def test_what_only_a_piece_cut_out_shows_does_not_block(self):
         near, whole = {"must": True, "whole": False}, {"must": True, "whole": True}
         for said, stops in (([near, near], False), ([near, whole], True), ([whole], False), ([near, {"must": False, "whole": True}], False)):
-            self.assertEqual((fresh.blocks({"said": said}), fresh.goes_along({"said": said})), (stops, not stops))
+            tried = said == [near, near]
+            self.assertEqual([f({"said": said}) for f in (fresh.blocks, fresh.try_once, fresh.goes_along)], [stops, tried, not stops and not tried])
 
     def test_one_viewer_named_twice_is_one_viewer(self):
-        f = self.said({"what": "x", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": True}, {"who": "A", "words": "far too long", "must": True}]})
+        f = self.said({"what": "x", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": ""}, {"who": "A", "words": "far too long", "must": ""}]})
         self.assertEqual(len(f.remarks()[0]["said"]), 1)
 
     def test_a_sentence_nobody_said_is_no_answer(self):
-        for said in ([{"who": "A", "words": "The leg is short."}], [{"who": "Z", "words": "I like it."}], []):
-            f = self.said({"what": "x", "pages": [], "said": said})
+        for said in ([{"who": "A", "words": "The leg is short."}], [{"who": "Z", "words": "I like it."}], [{"who": "A", "words": "I like it.", "must": "The leg."}], []):
+            f = self.said({"what": "x", "pages": [], "said": [{"must": "", **s} for s in said]})
             self.assertEqual(([q.name for q in f.due()], f.remarks()), (["gathered-1"], None))
 
     def test_a_dummy_is_read_whole_and_never_exported(self):
@@ -167,4 +170,7 @@ class Retired(unittest.TestCase):
         self.assertIn("long-candle/faulty: it is retired", json.loads(cli("-s", root, "--json", "run", "long-candle")[1])["nobody_looked"])
         self.assertIn("it is retired: It is painted anew.", cli("-s", root, "gate", target)[1])
         self.assertEqual(cli("-s", root, "fresh", target)[0], 2)
+        cli("-s", root, "decline", target, key["key"], "--by", "Ben", "--reason", "No.")
+        cli("-s", root, "retire", target, "--by", "Ben", "--reason", "Other words.")
+        self.assertEqual(json.loads((root / "books/long-candle/faulty/retired.json").read_text())["by"], "Ann")
         self.assertEqual(cli("-s", root, "retire", target, "--by", "Ann", "--reason", "Again.")[0], 2)

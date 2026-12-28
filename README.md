@@ -40,7 +40,14 @@ Whoever knows the plan sees what is meant. A list of facts to tick off passes a 
 - each animal and person from all its pages, side by side;
 - the whole book, in order.
 
-Two viewers get each of these, and none hears of another, of the plan, of a doubt or of an earlier remark. Then their answers are laid side by side. What two or more viewers want mended, each alone and in their own words, blocks the book, when at least one of them saw the picture or the book whole. What two said without wanting it mended, what only one wants mended, and what was seen only on a piece cut out goes along with the finished book, in the viewers' words. The report ends with what nobody could have seen. Every sentence in it is checked against what the viewer said.
+Two viewers get each of these, and none hears of another, of the plan, of a doubt or of an earlier remark. Then their answers are laid side by side. Each viewer also lists, in their own words, what would have to be mended before they would buy the book. The report has four parts, and before them whatever was said about the whole, such as a style without anything of its own:
+
+1. What two or more want mended, one of whom saw the picture or the book whole, **blocks the book**.
+2. What two or more want mended who saw only pieces cut out does not block. It is **to be tried once** in a new painting.
+3. What two said, or one wants mended, **goes along** with the finished book.
+4. How many more there are, each said by one viewer who can live with it (all of them are in `--json`).
+
+The report ends with what nobody could have seen. Every sentence in it is checked against what the viewer said.
 
 **Nobody can close, decline or grade what they said**, and there is no command that asks again about the same picture. Change the picture, and new viewers see it. The same holds for what the `reader` stumbles over.
 
@@ -56,7 +63,7 @@ How this came about: a finished picture book had passed every checker below. Its
 
 Viewers find something in every picture, so an empty list means that something went wrong. They are politer than a buyer.
 
-**The yardstick.** The same viewers saw three plates of *The Tale of Tom Kitten* (Beatrix Potter, 1907) and three new paintings. At least two of them agreed on 56 remarks about the classic and on 44 about the new ones, so agreement alone would stop a classic. Counting only what two want mended left 16 and 17. Counting only what somebody who saw the whole picture wants mended too left four about the classic, all of them that it is Beatrix Potter's, and eight about the new paintings, all of them plain faults such as a missing leg. The rules were found on these six pictures and have been tried on no others. Their price: the tail that grew from the cat's side was seen only on a piece cut out, so it would go along with the book and not block it. For the same reason a figure less than a third as large as the largest one in its picture is not shown large at all.
+**The yardstick.** First, everything that two viewers said was to block. They agreed on 56 remarks about three plates of *The Tale of Tom Kitten* (Beatrix Potter, 1907), so that rule would have stopped a classic. The rule above was then tried with new viewers on the same three plates and on six pictures that an owner had rejected. Nothing blocks the classic, and eleven things block the six pictures, the arm to the knee first of all. Not everything was found: this time nobody named the tail. The rule was made while looking at these pictures and has been tried on few others. A figure less than a third as large as the largest one in its picture is not shown large, because there any brush stroke looks like a fault.
 
 `retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
 

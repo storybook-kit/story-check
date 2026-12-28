@@ -1,5 +1,5 @@
 {
  "figures": {"figures": []},
- "says": {"says": "I like it. The arm is far too long."},
+ "says": {"says": "I like it. The arm is far too long.", "mend": ["The arm is far too long."]},
  "remarks": {"remarks": []}
 }

@@ -213,14 +213,17 @@ def cmd_fresh(args):
         if remarks is None:
             print(f"{len(due)} questions are due" + ("." if args.eyes else "; --eyes asks them, and what follows from them."))
         else:
-            for title, some in (("TWO OR MORE WANT IT MENDED, each alone, and one of them saw it whole: this blocks", several),
-                                ("NOT BLOCKING, but two said it, or one wants it mended: goes along with the finished book", [r for r in remarks if fresh.goes_along(r)])):
+            one_place = [r for r in remarks if not r["overall"]]
+            for title, some in (("ABOUT THE WHOLE, whoever said it", [r for r in remarks if r["overall"]]),
+                                ("TWO OR MORE WANT IT MENDED, each alone, and one of them saw it whole: this blocks", [r for r in one_place if fresh.blocks(r)]),
+                                ("TWO OR MORE WANT IT MENDED who saw only pieces cut out: to be tried once", [r for r in one_place if fresh.try_once(r)]),
+                                ("TWO SAID IT, or one wants it mended: goes along with the finished book", [r for r in one_place if fresh.goes_along(r)])):
                 print(f"\n{title} ({len(some)})")
                 for r in some:
-                    print(f"- {', '.join(r['pages']) or 'the book'}: {r['what']}")
+                    print(f"- {', '.join(r['pages']) or 'all'}: {r['what']}" + (" (this blocks)" if r["overall"] and fresh.blocks(r) else ""))
                     for s in r["said"]:
-                        print(("    must be mended, says who saw " if s["must"] else "    says who saw ") + f"{s['saw']}: {s['words']}")
-            print(f"\n{sum(not fresh.blocks(r) and not fresh.goes_along(r) for r in remarks)} more, each said by one who can live with it, are in --json.")
+                        print(("    wants it mended, who saw " if s["must"] else "    who saw ") + f"{s['saw']}: {s['words']}")
+            print(f"\n{sum(not (fresh.blocks(r) or fresh.try_once(r) or fresh.goes_along(r)) for r in one_place)} more, each said by one who can live with it, are in --json.")
         print("\nNOBODY COULD HAVE SEEN")
         for text in look.unseen():
             print(f"- {text}")
@@ -235,11 +238,12 @@ def cmd_retire(args):
     _, _, edition = _one(args)
     if edition.retired and Ledger(edition.folder / "findings.json").with_status(DECLINED) == []:
         raise ValueError(f"{args.target} is retired already: {edition.retired['reason']}")
-    edition.retire(args.by, args.reason)        # first: it refuses empty words, and what follows can be done again
+    if not edition.retired:                     # else an earlier try stopped before the findings were opened; who retired it stays
+        edition.retire(args.by, args.reason)
     ledger = Ledger(edition.folder / "findings.json")
     n = ledger.withdraw()
     ledger.save()
-    print(f"{args.target} is retired: {args.reason} {n} findings that had been declined are open again; nothing was deleted.")
+    print(f"{args.target} is retired: {edition.retired['reason']} {n} findings that had been declined are open again; nothing was deleted.")
     return 0
 
 
@@ -591,7 +595,7 @@ def parser():
     t.add_argument("--by", required=True)
     t.add_argument("--reason", required=True)
     t.set_defaults(run=cmd_retire)
-    g = sub.add_parser("gate", help="exit 0 only when an edition may be exported: every page looked at, nothing that BREAKS open, nothing that two fresh viewers said")
+    g = sub.add_parser("gate", help="exit 0 only when an edition may be exported: every page looked at, nothing that BREAKS open, nothing that two fresh viewers want mended")
     g.add_argument("target")
     g.set_defaults(run=cmd_gate)
     c = sub.add_parser("record", help="write or complete the record of each page's present picture")

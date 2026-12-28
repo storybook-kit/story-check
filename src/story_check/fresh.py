@@ -31,7 +31,8 @@ ASK = {
     "dummy": "This is the dummy of a picture book for young children: rough sketches with the real words, made before anything is painted. "
              "Read it, then tell me honestly what you think of it.",
 }
-SAID = obj(says=TEXT)
+MEND = " Then `mend`: what would have to be mended before you {would}, one thing in each line, in your own words; nothing, if nothing has to be."
+SAID = obj(says=TEXT, mend=array(TEXT))
 
 FIGURES = ("Here are the pictures of one book. For every animal and every person in each picture, also one of whom only a part is seen, give the box around "
            "all that is seen of it, [left, top, right, bottom] in the picture's own pixels, and a short plain name such as \"gray cat\". The same one has the "
@@ -41,7 +42,7 @@ GATHER = """Below is what several people said, each alone, about {about}. Each s
 
 List everything they found wrong, odd, weak or unpleasant, each thing once.{only} Praise is not a fault; everything else is in, however small, and you do not judge whether they are right. Leave out only advice about files, resolution and printing. Two people mean the same when they point at the same fault in the same place, also if they explain it differently or would mend it another way.
 
-`what`: the fault in a few plain words. `pages`: the names of the pictures it concerns, or none when it concerns the whole. `said`: for everybody who said it, their letter and one sentence of theirs, copied exactly, letter by letter. `must`: true only when this person wants it mended before the book is painted, printed or sold: they say so, also in the heading it stands under, or they would not buy it as it is because of this. What they call a smaller point, a wish, a matter of taste or something to check is false.
+`what`: the fault in a few plain words. `pages`: the names of the pictures it concerns, or none when it concerns the whole. `said`: for everybody who said it, their letter and one sentence of theirs, copied exactly, letter by letter. `must`: when it stands in their list of what has to be mended, that line of the list, copied exactly; else empty. `overall`: true when it is about the whole manner of the pictures, the style or the story, and not about a thing in one place.
 
 """
 
@@ -60,7 +61,7 @@ class View:
 
 
 def _plain(text):
-    return re.sub(r"[\s*_`\"“”]+", " ", text).strip().lower().replace("’", "'")
+    return re.sub(r"[\s*_`\"“”]+", " ", text.replace("’", "'")).strip(" .-").lower()
 
 
 def _longest(box):
@@ -73,9 +74,14 @@ def blocks(remark):
     return len(want) > 1 and any(s["whole"] for s in want)
 
 
+def try_once(remark):
+    """Whether two or more want it mended who saw only pieces cut out: whoever paints tries it once, and what is still said then goes along."""
+    return not blocks(remark) and sum(s["must"] for s in remark["said"]) > 1
+
+
 def goes_along(remark):
-    """Whether it is told with the finished book: two said it, or one wants it mended, or it was seen only on a piece cut out."""
-    return not blocks(remark) and (len(remark["said"]) > 1 or any(s["must"] for s in remark["said"]))
+    """Whether it is told with the finished book: two said it, or one wants it mended."""
+    return not blocks(remark) and not try_once(remark) and (len(remark["said"]) > 1 or any(s["must"] for s in remark["said"]))
 
 
 def letter(i):
@@ -148,7 +154,8 @@ class Fresh:
         """One question for each viewer of each view."""
         extra = f" {self.shown}" if self.shown else ""
         print_of = {p: sha256(path) for p, path in self.pages.items()}
-        return [(v, Question(f"{v.name}-viewer-{n}", ASK[v.kind] + (extra if v.kind in ("book", "dummy") else ""), v.images, SAID, v.pages,
+        return [(v, Question(f"{v.name}-viewer-{n}", ASK[v.kind] + (extra if v.kind in ("book", "dummy") else "")
+                             + MEND.format(would="would have it painted" if v.kind == "dummy" else "would buy the book"), v.images, SAID, v.pages,
                              made_of=[f"{print_of[p]} {box}" for p, box in zip(v.pages, v.boxes)]))
                 for v in self.views() for n in range(1, VIEWERS + 1)]
 
@@ -173,10 +180,10 @@ class Fresh:
                 only = (" Leave out what only those say who saw the whole book; it is gathered elsewhere. But when one of them means the same as somebody who saw "
                         "the picture, name them too.") if far else ""
                 groups.append((p, f"picture {p}, number {names.index(p) + 1} of {len(names)} in a children's book, and only about that one", only, near + far, [p]))
-        schema = obj(remarks=array(obj(what=TEXT, pages=array(TEXT), said=array(obj(who=TEXT, words=TEXT, must=FLAG)))))
+        schema = obj(remarks=array(obj(what=TEXT, overall=FLAG, pages=array(TEXT), said=array(obj(who=TEXT, words=TEXT, must=TEXT)))))
         for name, about, only, answers, pages in groups:
             who = {letter(i): s for i, s in enumerate(answers)}
-            told = "\n\n".join(f"<{k} saw=\"{self._saw(v)}\">\n{a['says']}\n</{k}>" for k, (v, a) in who.items())
+            told = "\n\n".join(f"<{k} saw=\"{self._saw(v)}\">\n{a['says']}\n\nHas to be mended:\n{chr(10).join('- ' + m for m in a['mend']) or 'nothing'}\n</{k}>" for k, (v, a) in who.items())
             out.append((Question(f"gathered-{name}", GATHER.format(about=about, only=only) + told, [], schema, pages), who))
         return out
 
@@ -190,8 +197,16 @@ class Fresh:
         if answer is None:
             return None
         for r in answer["remarks"]:
-            if not r["said"] or any(s["who"] not in who or _plain(s["words"]) not in _plain(who[s["who"]][1]["says"]) for s in r["said"]):
+            if not r["said"]:
                 return None
+            for one in r["said"]:
+                if one["who"] not in who:
+                    return None
+                own = who[one["who"]][1]
+                if _plain(one["words"]) not in _plain(own["says"] + " " + " ".join(own["mend"])):
+                    return None
+                if one["must"].strip() and _plain(one["must"]) not in [_plain(m) for m in own["mend"]]:
+                    return None
         return answer["remarks"]
 
     def ask(self, tell=lambda text: None, at_once=1):
@@ -215,15 +230,15 @@ class Fresh:
         return failed + [f"{q.name}: no usable answer" for q in self.due()]
 
     def remarks(self):
-        """[{pages, what, said: [{who, whole, saw, words, must}]}], what most people want mended first; None while something is due."""
+        """[{pages, what, overall, said: [{who, whole, saw, words, must}]}], what most people want mended first; None while something is due."""
         if self.due():
             return None
         out = []
         for q, who in self._gatherings():
             for r in self._remarks(q, who):
                 said = {s["who"]: s for s in r["said"]}
-                out.append({"pages": [p for p in self.pages if p in r["pages"]] if len(q.pages) > 1 else q.pages, "what": r["what"],
-                            "said": [{"who": w, "whole": who[w][0].kind not in ("large", "sheet"), "saw": self._saw(who[w][0]), "words": s["words"], "must": s["must"]} for w, s in said.items()]})
+                out.append({"pages": [p for p in self.pages if p in r["pages"]] if len(q.pages) > 1 else q.pages, "what": r["what"], "overall": r["overall"],
+                            "said": [{"who": w, "whole": who[w][0].kind not in ("large", "sheet"), "saw": self._saw(who[w][0]), "words": s["words"], "must": bool(s["must"].strip())} for w, s in said.items()]})
         return sorted(out, key=lambda r: (-sum(s["must"] for s in r["said"]), -len(r["said"])))
 
     def unseen(self):
