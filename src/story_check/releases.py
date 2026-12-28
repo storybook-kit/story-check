@@ -1,0 +1,163 @@
+"""Releases of a book: what was published, exactly, and what a later one changed and why.
+
+One JSON file for each release, `books/BOOK/releases/PRODUCT/N.json`, written once and never rewritten. A product is what a
+buyer buys: the storybook, the comic, a print, a film. Two folders of one book may be the same product at two times.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+
+from .book import sha256
+from .findings import place_key
+
+KINDS = ("first", "correction", "new-edition")
+CHANNELS = ("shelf", "print", "ebook", "shop", "film")
+# a digital copy, a printed book and a film are bought apart, so one product never mixes them
+SOLD_AS = {"shelf": "digital", "ebook": "digital", "shop": "digital", "print": "print", "film": "film"}
+ISBN_RULE = ("ISBN Users' Manual, 6.2: a separate ISBN is assigned for significant changes to any part of a publication; "
+             "corrected misprints, a new cover design and a new price keep it")
+KDP_RULE = "KDP: a page count that changes by more than 10% needs a new edition (https://kdp.amazon.com/en_US/help/topic/G202176900)"
+
+
+class ReleaseError(Exception):
+    """The release cannot be recorded as asked."""
+
+
+def folder(book, product):
+    return book.folder / "releases" / product
+
+
+def load(book, product):
+    files = sorted(folder(book, product).glob("*.json"), key=lambda p: int(p.stem))
+    return [json.loads(p.read_text()) for p in files]
+
+
+def product_of(edition):
+    return edition.info.get("product", edition.kind)
+
+
+def pages(edition):
+    return {p: {"file": str(f), "sha256": sha256(f)} for p, f in sorted(edition.pages.items(), key=lambda kv: place_key(kv[0]))}
+
+
+def differences(old, new):
+    """Pages that were changed, added and removed from one release (or page list) to another."""
+    a, b = old["pages"], new["pages"]
+    return {"changed": [p for p in b if p in a and a[p]["sha256"] != b[p]["sha256"]], "added": [p for p in b if p not in a],
+            "removed": [p for p in a if p not in b], "text": old.get("text_sha256") != new.get("text_sha256")}
+
+
+def _isbn(value):
+    digits = [c for c in value.upper() if c.isdigit() or c == "X"]
+    if len(digits) != 13 or "X" in digits or sum(int(d) * (1, 3)[i % 2] for i, d in enumerate(digits)) % 10:
+        raise ReleaseError(f"{value} is not a valid ISBN-13")
+    return "".join(digits)
+
+
+def _text_hash(book):
+
+    return hashlib.sha256(book.text.encode()).hexdigest() if book.text else None
+
+
+def draft(book, edition):
+    return {"pages": pages(edition), "text_sha256": _text_hash(book)}
+
+
+def record(book, edition, *, kind, channel, date, approved_by, public_note, reason, files=(), isbn=None, outside_number=None, gate=(), past=False,
+           findings=()):
+    """Write the next release. Refuses while the gate is closed, unless `past`: a book already out is recorded as it was."""
+    if gate and not past:
+        raise ReleaseError("the gate is closed:\n" + "\n".join(f"- {r}" for r in gate))
+    if kind not in KINDS or channel not in CHANNELS:
+        raise ReleaseError(f"kind is one of {', '.join(KINDS)}; channel is one of {', '.join(CHANNELS)}")
+    if not approved_by.strip() or not public_note.strip() or not reason.strip():
+        raise ReleaseError("a release needs who approved it, what changed for a buyer, and why")
+    product = product_of(edition)
+    before = load(book, product)
+    if (kind == "first") != (not before):
+        raise ReleaseError("only the first release of a product is `first`" if before else f"{product} has no release yet; its first is `first`")
+    if before and SOLD_AS[before[0]["channel"]] != SOLD_AS[channel]:
+        raise ReleaseError(f"{product} is sold as {SOLD_AS[before[0]['channel']]}; give the {SOLD_AS[channel]} one a product name of its own "
+                           "([edition] product in state.toml)")
+    isbn = _isbn(isbn) if isbn else None
+    last = before[-1] if before else None
+    if last and isbn and kind == "new-edition" and isbn in [r["isbn"] for r in before]:
+        raise ReleaseError(f"a new edition cannot keep ISBN {isbn}. {ISBN_RULE}")
+    same = [r for r in before if r["channel"] == channel and r["isbn"]]
+    if kind == "correction" and same and isbn != same[-1]["isbn"]:
+        raise ReleaseError(f"a correction keeps ISBN {same[-1]['isbn']}. {ISBN_RULE}")
+    if files:
+        missing = [str(f) for f in files if not Path(f).is_file()]
+        if missing:
+            raise ReleaseError(f"no such file: {', '.join(missing)}")
+    rec = {"book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
+           "edition": (last["edition"] if last else 0) + (kind != "correction"), "kind": kind, "channel": channel,
+           "date": str(dt.date.fromisoformat(str(date))), "approved_by": approved_by, "isbn": isbn, "outside_number": outside_number,
+           **draft(book, edition), "files": [{"file": str(f), "sha256": sha256(f)} for f in files],
+           "changes": differences(last, draft(book, edition)) if last else None,
+           "public_note": public_note, "reason": reason,
+           "findings": [{k: f[k] for k in ("key", "at", "checker", "rule", "wrong", "status")} for f in findings],
+           "gate_was_closed": list(gate)}
+    path = folder(book, product) / f"{rec['number']}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # "x" refuses to write over a release that is already there
+    with open(path, "x") as f:
+        f.write(json.dumps(rec, indent=1, ensure_ascii=False) + "\n")
+    return rec
+
+
+def problems(rec):
+    """What keeps a release from being made again exactly: files that are gone or have changed."""
+    out = []
+    for entry in [*rec["pages"].values(), *rec["files"]]:
+        path = Path(entry["file"])
+        if not path.is_file():
+            out.append(f"{path} is gone")
+        elif sha256(path) != entry["sha256"]:
+            out.append(f"{path} has changed")
+    return out
+
+
+def access(rule, releases, bought):
+    """The numbers of the releases a buyer of release `bought` may open.
+
+    `later-free`: that edition and every later one of the same product. `bought-only`: that edition and its corrections.
+    """
+    numbers = [r["number"] for r in releases]
+    if bought not in numbers:
+        raise ReleaseError(f"there is no release {bought}")
+    if rule == "later-free":
+        return [n for n in numbers if n >= bought]
+    if rule == "bought-only":
+        edition = releases[numbers.index(bought)]["edition"]
+        return [r["number"] for r in releases if r["number"] >= bought and r["edition"] == edition]
+    raise ReleaseError("the series does not say what buyers of an earlier edition may open: set [releases] access in series.toml "
+                       "to later-free or bought-only")
+
+
+def case(old, new, findings, out):
+    """An HTML page for the owner's decision, correction or new edition: every changed page, before and after, and why."""
+    diff = differences(old, new)
+    count = len(old["pages"]), len(new["pages"])
+    e = html.escape
+    rows = []
+    for page in diff["changed"] + diff["added"] + diff["removed"]:
+        cells = []
+        for side in (old, new):
+            entry = side["pages"].get(page)
+            src = os.path.relpath(entry["file"], out.parent) if entry else None
+            cells.append(f'<td><img src="{e(src)}" alt=""></td>' if src else "<td>not in this one</td>")
+        why = "".join(f"<li>{e(f['at'])}: {e(f['wrong'])}</li>" for f in findings if f["at"].split(" ")[0].split(".")[0] == page)
+        rows.append(f"<h2>Page {e(page)}</h2><ul>{why}</ul><table><tr><th>before</th><th>after</th></tr><tr>{''.join(cells)}</tr></table>")
+    share = abs(count[1] - count[0]) / count[0] if count[0] else 0
+    facts = [f"{len(diff['changed'])} pages changed, {len(diff['added'])} added, {len(diff['removed'])} removed; the text {'changed' if diff['text'] else 'did not change'}.",
+             ISBN_RULE + ".", KDP_RULE + f". Here: {count[0]} to {count[1]} pages, {share:.0%}."]
+    out.write_text('<!doctype html><meta charset="utf-8"><title>Correction or new edition?</title><style>body{font:16px sans-serif;margin:2em;max-width:1200px}'
+                   "img{width:100%}td,th{width:50%;vertical-align:top;text-align:left}table{width:100%}</style><h1>Correction or new edition?</h1>"
+                   + "".join(f"<p>{e(f)}</p>" for f in facts) + "".join(rows))
+    return diff

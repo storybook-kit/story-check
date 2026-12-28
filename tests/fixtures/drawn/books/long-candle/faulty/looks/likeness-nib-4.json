@@ -1,0 +1,25 @@
+{
+ "question": "likeness-nib-4",
+ "pages": [
+  "4"
+ ],
+ "fingerprint": "69cd0a82d9759718d049e78da23052e84feec7426bd85849710179453f857656",
+ "images": {
+  "nib-small.png": "61433e1d3d80ed1e9f1ff0debf85a376fe12d7e2e58431957fcc2723a176dd46",
+  "4.png": "0068cf7d0c269f6113032c74e28b16d9192d99a4f7ffbf45fdc40332caf2259f"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.05577,
+ "answer": {
+  "differences": [
+   {
+    "panel": 1,
+    "part": "missing-part",
+    "what": "The bent dark red spine on top of the head is missing; the hedgehog has only its pale brown spines.",
+    "how_much": "noticeable"
+   }
+  ]
+ }
+}

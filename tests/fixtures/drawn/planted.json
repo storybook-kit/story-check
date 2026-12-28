@@ -1,0 +1,19 @@
+[
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "1", "kind": "extra", "fault": "Odd stands there and is only met on page 5"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "2", "kind": "color", "fault": "the stream is brown"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "3", "kind": "facing", "fault": "Nib walks back to the mill"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "3", "kind": "wet", "fault": "Nib is dry after the stream"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "3", "kind": "size", "fault": "the candle grew"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "4", "kind": "count", "fault": "five stairs"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "4", "kind": "position", "fault": "the candle is behind Nib"},
+ {"book": "long-candle", "edition": "faulty", "checker": "likeness", "at": "4", "kind": "missing-part", "fault": "the red spine is gone"},
+ {"book": "long-candle", "edition": "faulty", "checker": "picture", "at": "5", "kind": "missing", "fault": "Odd is not there, who speaks"},
+ {"book": "long-candle", "edition": "faulty", "checker": "rights", "at": "5", "kind": "letters", "fault": "a sign with a price on the wall"},
+ {"book": "long-candle", "edition": "faulty", "checker": "reader", "at": "3", "kind": "size", "fault": "a reader sees the candle grow"},
+ {"book": "long-candle", "edition": "faulty", "checker": "setting", "at": "5", "kind": "extra-part", "fault": "the approved kitchen has no sign"},
+ {"book": "warm-evening", "edition": "", "checker": "script", "at": "", "kind": "contradiction", "fault": "a stream freezes in July"},
+ {"book": "warm-evening", "edition": "", "checker": "words", "at": "", "kind": "stumble", "fault": "a tongue-twister"},
+ {"book": "warm-evening", "edition": "", "checker": "words", "at": "", "kind": "too-hard", "fault": "perspicacity"},
+ {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "too-many", "fault": "27 words on a page for 25"},
+ {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "balloons", "fault": "three balloons for one"}
+]

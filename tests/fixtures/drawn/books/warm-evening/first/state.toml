@@ -1,0 +1,7 @@
+[edition]
+kind = "storybook"
+
+[[picture]]
+at = "1"
+balloons = 3
+words = "Nib went out after supper. The stream had frozen in the night, so he slid across it on his belly, singing, and then he slid back again."

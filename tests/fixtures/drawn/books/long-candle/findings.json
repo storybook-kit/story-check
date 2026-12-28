@@ -1,0 +1,48 @@
+{
+ "findings": [
+  {
+   "key": "9f52da9a79",
+   "checker": "words",
+   "at": "",
+   "about": "set off to show it to Odd",
+   "kind": "unclear",
+   "wrong": "\"set off to show it to Odd\": This is the first mention of Odd. Read aloud, with no capital letter to see, \"to Odd\" sounds like \"too odd\", so a listener may not realise Odd is someone.",
+   "grade": "DISTRACTS",
+   "believes": "",
+   "repair": "set off to show it to his friend Odd",
+   "rule": "",
+   "also": [],
+   "basis": {},
+   "status": "declined",
+   "first_seen": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "declined": {
+    "by": "the fixture's author",
+    "reason": "True, and it does not hurt this story.",
+    "date": "2026-12-28"
+   }
+  },
+  {
+   "key": "30d29d58ee",
+   "checker": "words",
+   "at": "",
+   "about": "Then there was a blue door, with three stairs up to it.",
+   "kind": "unclear",
+   "wrong": "\"Then there was a blue door, with three stairs up to it.\": Nothing says that this is Odd's door, so a listener may ask whose house it is. The answer only comes when Odd speaks at the very end.",
+   "grade": "SMALL",
+   "believes": "",
+   "repair": "Then there was Odd's blue door, with three stairs up to it.",
+   "rule": "",
+   "also": [],
+   "basis": {},
+   "status": "declined",
+   "first_seen": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "declined": {
+    "by": "the fixture's author",
+    "reason": "True, and it does not hurt this story.",
+    "date": "2026-12-28"
+   }
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+[[character]]
+id = "nib"
+name = "Nib"
+
+[[character.stage]]
+id = "small"
+from = 2001-03-01
+until = 2001-08-31
+look = "a small hedgehog with pale brown spines and one bent dark red spine on its head"
+approved = "sheets/nib-small.png"
+rule = { id = "NIB-SMALL", source = "owner", date = 2026-01-04, words = "The bent red spine is always there." }
+
+[[character]]
+id = "odd"
+name = "Odd"
+look = "a gray heron with one white feather and an orange beak"

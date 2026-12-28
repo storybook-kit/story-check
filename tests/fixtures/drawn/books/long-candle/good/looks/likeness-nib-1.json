@@ -1,0 +1,18 @@
+{
+ "question": "likeness-nib-1",
+ "pages": [
+  "1"
+ ],
+ "fingerprint": "12542ce2311735bd405fff4a1bf3abfb285101bd90f438ccca9660d3e89df30d",
+ "images": {
+  "nib-small.png": "61433e1d3d80ed1e9f1ff0debf85a376fe12d7e2e58431957fcc2723a176dd46",
+  "1.png": "63299c27d8e8a1ae007af5627c1b1bb9ebd05369bbe0b19b903e1e60768dfa5f"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0575852,
+ "answer": {
+  "differences": []
+ }
+}

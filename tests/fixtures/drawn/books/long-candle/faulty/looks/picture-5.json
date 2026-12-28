@@ -1,0 +1,57 @@
+{
+ "question": "picture-5",
+ "pages": [
+  "5"
+ ],
+ "fingerprint": "e9a92819fdd1e903f4b344c8c78ca35dad1c272e9eaa3b52971edea66f8c435e",
+ "images": {
+  "5.png": "88a1a7f7a86a9e68bcd088c552d86ab332d48ea7193fe1ae1037cca72ccd258c"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.044348200000000004,
+ "answer": {
+  "panels": [
+   {
+    "panel": 1,
+    "characters": [
+     {
+      "who": "nib",
+      "box": [
+       303,
+       480,
+       597,
+       681
+      ],
+      "whole": true,
+      "facing": "right",
+      "pose": "standing",
+      "wet": false,
+      "holds": [
+       "candle"
+      ]
+     }
+    ],
+    "things": [
+     {
+      "what": "candle",
+      "box": [
+       585,
+       637,
+       626,
+       681
+      ],
+      "whole": true,
+      "depth": "same",
+      "state": "unlit, no flame; short stub with wax drips"
+     }
+    ],
+    "others": [],
+    "letters": [
+     "BREAD 5c"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "question": "picture-5",
+ "pages": [
+  "5"
+ ],
+ "fingerprint": "468504d2c4525e083100c5d5a677780b45495cfa18799eedd2cd20fc21ce59bf",
+ "images": {
+  "5.png": "1c9342d7e81afd80625991ca398672273ed9c279d80f5ba4ab67eaed28adead9"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.045259400000000005,
+ "answer": {
+  "panels": [
+   {
+    "panel": 1,
+    "characters": [
+     {
+      "who": "nib",
+      "box": [
+       303,
+       480,
+       587,
+       681
+      ],
+      "whole": true,
+      "facing": "right",
+      "pose": "standing",
+      "wet": false,
+      "holds": [
+       "candle"
+      ]
+     },
+     {
+      "who": "odd",
+      "box": [
+       660,
+       350,
+       961,
+       682
+      ],
+      "whole": true,
+      "facing": "left",
+      "pose": "standing",
+      "wet": false,
+      "holds": []
+     }
+    ],
+    "things": [
+     {
+      "what": "candle",
+      "box": [
+       585,
+       637,
+       626,
+       681
+      ],
+      "whole": true,
+      "depth": "same",
+      "state": "unlit, no flame; very short stub with wax drips and a small black wick"
+     }
+    ],
+    "others": [],
+    "letters": []
+   }
+  ]
+ }
+}

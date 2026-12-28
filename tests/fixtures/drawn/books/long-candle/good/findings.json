@@ -1,0 +1,31 @@
+{
+ "findings": [
+  {
+   "key": "fba713b0c5",
+   "checker": "reader",
+   "at": "3",
+   "about": "wet-or-dry",
+   "kind": "wet-or-dry",
+   "wrong": "The words say Nib waded through, the candle came too, and both were dripping. The candle is held as low as before, yet it is still burning, and nothing shows that it was kept above the water. (with 2)",
+   "grade": "SMALL",
+   "believes": "On a second look, that the candle went through the water with him and somehow stayed lit. The wax runs do explain its dripping, so the story still holds.",
+   "repair": "Change the first line to 'Nib waded through, and held the candle high.' The picture can stay as it is.",
+   "rule": "",
+   "also": [
+    "2"
+   ],
+   "basis": {
+    "2": "465c5a50872648ab59db3decaee193ba919799c11b11e064a87c502b66e41a0e",
+    "3": "dbee47128ad824c095d479c309505ecc86f7bc78befd8313aaeabb339771a9c0"
+   },
+   "status": "declined",
+   "first_seen": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "declined": {
+    "by": "the fixture's author",
+    "reason": "True, and it does not hurt this story.",
+    "date": "2026-12-28"
+   }
+  }
+ ]
+}

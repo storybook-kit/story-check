@@ -9,6 +9,9 @@ pip install git+https://github.com/storybook-kit/story-check
 story-check -s SERIES bible                      # is the bible itself in order?
 story-check -s SERIES run                        # every book and the timeline
 story-check -s SERIES run BOOK/EDITION           # one edition of one book
+story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not looked at yet; costs nothing
+story-check -s SERIES run BOOK/EDITION --eyes    # let it look at those pages
+story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition may be exported
 story-check -s SERIES findings BOOK/EDITION      # what is still open
 story-check -s SERIES decline BOOK/EDITION ID --by NAME --reason "It is a dream."
 ```
@@ -19,7 +22,37 @@ BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3
     repair: Draw candle at 0.4 or smaller.
 ```
 
-Exit codes: 0 nothing open, 1 something is open, 2 could not run. `--json` prints JSON. The tool needs Python 3.11 and nothing else.
+Exit codes: 0 nothing open, 1 something is open, 2 could not run. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent.
+
+## The checkers
+
+| Checker | Compares | Agent |
+|---|---|---|
+| `state` | each row of the state table with the rows before it | no |
+| `series`, `script` | the timeline, and a story's text, with the bible | for reading the text |
+| `picture` | what is on a page with the state table and the bible: who, where, facing, sizes measured from boxes, steps counted, sides | yes |
+| `likeness`, `setting` | a page with the approved picture of a character's stage, or of a place | yes |
+| `reader` | the finished pages alone, read by somebody who has not seen the text; then that account with the text | yes |
+| `words` | word and balloon limits, reading grade; reading aloud | for reading aloud |
+| `rights` | writing painted into the art | yes |
+
+**The agent never sees the state table.** It gets the names and looks of what the bible knows, and neutral questions such as "at which end are the steps highest?". It reports what is drawn, and the program compares. An agent that is told what to find tends to find it.
+
+The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
+
+Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY.
+
+### How well it sees
+
+On a finished 16-page comic with nine known story breaks, the picture checker found all nine and called nothing else BREAKS THE STORY. Three things limit what that proves:
+
+- The state table had been written after the faults were known, and a few of its questions were shaped by them.
+- How size differences are graded was adjusted after the first run on that same comic.
+- The blind reader, which had no such help, saw eight of the nine and called three of them BREAKS THE STORY. So the table is worth its work, and the reader catches what nobody thought to put in it.
+
+An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book.
+
+Measured sizes are read from boxes drawn by eye, good to about a quarter. They are only taken where a thing and its ruler are whole and equally far away.
 
 ## A series
 
@@ -29,7 +62,7 @@ Exit codes: 0 nothing open, 1 something is open, 2 could not run. `--json` print
 |---|---|
 | `bible/series.toml` | the name, and whether volumes go by story time, by release or not at all |
 | `bible/characters.toml` | each character's stages, with dates, height and look |
-| `bible/places.toml` | what lies left and right of what, where a place leads, from when to when |
+| `bible/places.toml` | what lies left and right of what, where a place leads, its parts with color and count, questions to ask of every picture |
 | `bible/props.toml` | whether a thing may grow or shrink, its size at each station, its states |
 | `bible/timeline.toml` | each story's date, season, stages, home and volume; words that may not appear before a date |
 | `books/BOOK/book.toml` | which story it is, and where its text is |
@@ -39,9 +72,17 @@ Every rule has an `id`, a `source` and a `date`, and a finding names the rule it
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
-A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason.
+A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair.
 
-[docs/DESIGN.md](docs/DESIGN.md) describes the whole system, including the parts that are not built yet: looking at the pictures, the blind reader, the export gate, picture records and releases.
+In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. A prop with `needs_reason = true` changes its `state` only where the row says why.
+
+## Records and releases
+
+`record` writes a JSON file for each version of a page: its place in the story world, what it shows, how it was made (`--made FILE` from the painter), and how it was checked. `find` searches them: `--has blue-door`, `--stage nib:small`, `--sheet FILE`, or `--stale` for pictures made from a sheet that has been replaced.
+
+`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. A release is never rewritten. `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
+
+[docs/DESIGN.md](docs/DESIGN.md) explains why it is built this way, and what it leaves out.
 
 ## License
 

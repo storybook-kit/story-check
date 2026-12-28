@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 
-from .bible import within
+from .bible import GRADES, within
+from .eyes import Question
 from .findings import Finding
 
 SEASONS = {"north": ("winter", "spring", "summer", "autumn"), "south": ("summer", "autumn", "winter", "spring")}
@@ -67,6 +68,8 @@ def _pattern(words):
 def check_text(bible, book):
     """The words of a story: things that may not be there on its date, or never."""
     story = bible.stories.get(book.story)
+    if story is None and not bible.stories:
+        return []       # books that stand alone, without a timeline
     if story is None:
         return [Finding("script", "", book.story, "unlisted", f"{book.story} is not in the timeline", "DISTRACTS",
                         repair="Add the story to the timeline.")]
@@ -90,3 +93,53 @@ def check_text(bible, book):
                                f"the cover says volume {edition.volume}, the timeline says {story.get('volume')}", "BREAKS",
                                "It happens in another part of the life.", "Correct the cover or the timeline."))
     return out
+
+
+def _object(**properties):
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+def _entry(bible, story):
+    """What the bible says about one story's moment, each line with its rule's id: {id: line}."""
+    date, out = story["date"], {}
+    until = f" to {story['until']}" if "until" in story else ""
+    out["DATE"] = f"it happens on {date}{until}, {'beginning ' if until else ''}in {story.get('season') or season(date, bible.series.get('hemisphere', 'north'))}"
+    for who, name in story.get("stage", {}).items():
+        c = bible.characters[who]
+        stage = next(s for s in c["stage"] if s["id"] == name)
+        size = f"; standing height {stage['height']} (the ruler is 1)" if "height" in stage else ""
+        out[bible.rule_id(stage, f"{who.upper()}-STAGE")] = f"{c.get('name', who)} is then {stage.get('look', name)}{size}"
+        if c.get("stage") and "from" in c["stage"][0]:
+            out[f"{who.upper()}-FIRST"] = f"{c.get('name', who)} first appears on {c['stage'][0]['from']}"
+        for key, says in (("never", "would never"), ("knows", "knows"), ("not_yet", "does not know yet")):
+            if c.get(key) or stage.get(key):
+                out[f"{who.upper()}-{key.upper()}"] = f"{c.get('name', who)} {says}: {'; '.join([*c.get(key, []), *stage.get(key, [])])}"
+    home = bible.places.get(story.get("home"))
+    if home:
+        out[bible.rule_id(home, "HOME")] = f"home is {home.get('name', home['id'])}: {home.get('look', '')}".rstrip(": ")
+    for w in bible.watches:
+        if ("from" in w or "until" in w) and not within(date, w):
+            out[w["rule"]["id"]] = f"may not appear at that time: {', '.join(w['words'])}"
+    return out
+
+
+def question(bible, book):
+    """The question that reads a text against its own moment in the timeline, or None without text or entry."""
+    story = bible.stories.get(book.story)
+    if story is None or not book.text.strip():
+        return None
+    entry = _entry(bible, story)
+    prompt = ("A series of picture books has a timeline. Below are what it says about the moment of one story, and the story's text with its notes. "
+              "List only what in the text cannot be true at that moment: a season, weather, plant or holiday of another time of year; a size, age or skill that does "
+              "not fit; a room, stairs, furniture or place that this home does not have; something that comes only later; something a character would never do. "
+              "A story may leave the home and go somewhere else, may invent an event, a joke or an animal that talks, and need not mention what the entry says: none of these is a "
+              "fault. Quote the words. An empty list is a good answer. BREAKS: it contradicts the other books; DISTRACTS: somebody who knows them wonders; "
+              "SMALL: a matter of taste.\n\n<entry>\n" + "\n".join(f"{k}: {v}" for k, v in entry.items()) + f"\n</entry>\n\n<text>\n{book.text}\n</text>")
+    item = _object(words={"type": "string"}, rule={"type": "string", "enum": list(entry)}, wrong={"type": "string"}, repair={"type": "string"},
+                   grade={"type": "string", "enum": list(GRADES)})
+    return Question("script", prompt, [], _object(contradictions={"type": "array", "items": item}), checker="script")
+
+
+def check_answer(bible, answer):
+    return [Finding("script", "", c["words"][:60], "contradiction", f"\"{c['words']}\": {c['wrong']}", c["grade"], repair=c["repair"],
+                    rule=c["rule"] if c["rule"] in bible.rules else "") for c in answer["contradictions"]]

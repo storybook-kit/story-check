@@ -1,0 +1,92 @@
+{
+ "question": "picture-1",
+ "pages": [
+  "1"
+ ],
+ "fingerprint": "7248d79006fce118a39b2520b8d3ba4c404fe1e735800497960d3237450e7997",
+ "images": {
+  "1.png": "c89062ee904d913bf74c48e1ebd0b5cd7d2c0571df8257f2efddf60f18bbb88e"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0525432,
+ "answer": {
+  "panels": [
+   {
+    "panel": 1,
+    "characters": [
+     {
+      "who": "nib",
+      "box": [
+       402,
+       480,
+       687,
+       681
+      ],
+      "whole": true,
+      "facing": "right",
+      "pose": "standing",
+      "wet": false,
+      "holds": [
+       "candle"
+      ]
+     },
+     {
+      "who": "odd",
+      "box": [
+       809,
+       350,
+       1111,
+       682
+      ],
+      "whole": true,
+      "facing": "left",
+      "pose": "standing",
+      "wet": false,
+      "holds": []
+     }
+    ],
+    "things": [
+     {
+      "what": "candle",
+      "box": [
+       685,
+       556,
+       726,
+       681
+      ],
+      "whole": true,
+      "depth": "same",
+      "state": "lit, upright, with an orange flame"
+     }
+    ],
+    "others": [],
+    "letters": [],
+    "setting": [
+     {
+      "what": "mill",
+      "box": [
+       56,
+       157,
+       344,
+       631
+      ],
+      "color": "tan",
+      "count": 1
+     }
+    ],
+    "pairs": [
+     {
+      "a": "nib",
+      "b": "mill",
+      "relations": [
+       "right-of",
+       "beside"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "question": "words",
+ "pages": [],
+ "fingerprint": "9a1522cc3373916a35634e50362ac028573d2bdb56dc91f6a3160db86b007372",
+ "images": {},
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0385306,
+ "answer": {
+  "places": [
+   {
+    "words": "set off to show it to Odd",
+    "kind": "unclear",
+    "wrong": "This is the first mention of Odd. Read aloud, with no capital letter to see, \"to Odd\" sounds like \"too odd\", so a listener may not realise Odd is someone.",
+    "better": "set off to show it to his friend Odd",
+    "grade": "DISTRACTS"
+   },
+   {
+    "words": "Then there was a blue door, with three stairs up to it.",
+    "kind": "unclear",
+    "wrong": "Nothing says that this is Odd's door, so a listener may ask whose house it is. The answer only comes when Odd speaks at the very end.",
+    "better": "Then there was Odd's blue door, with three stairs up to it.",
+    "grade": "SMALL"
+   }
+  ]
+ }
+}

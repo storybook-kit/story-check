@@ -1,0 +1,28 @@
+{
+ "question": "script",
+ "pages": [],
+ "fingerprint": "e7622c52f87aa477f05c277c1f1fd48ab090ae4e5cfec96652900d033642941f",
+ "images": {},
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0419684,
+ "answer": {
+  "contradictions": [
+   {
+    "words": "The stream had frozen in the night, so he slid across it on his belly, singing.",
+    "rule": "DATE",
+    "wrong": "The story happens on 10 July, in summer; a stream does not freeze overnight then.",
+    "repair": "The stream was low and the stones were slippery, so he slid across them on his belly, singing.",
+    "grade": "BREAKS"
+   },
+   {
+    "words": "\"Remember when you were as tall as I am?\" said Odd. \"That was last winter,\" said Nib.",
+    "rule": "NIB-FIRST",
+    "wrong": "Nib first appears on 2001-03-01, so a shared memory of Nib with Odd last winter falls before Nib is in the series, or at best in winter's very last days. It also suggests Nib's height compared with Odd's has changed since then, which the entry does not support; it only says Nib is small now.",
+    "repair": "\"Remember when we first met?\" said Odd. \"That was in spring,\" said Nib.",
+    "grade": "DISTRACTS"
+   }
+  ]
+ }
+}

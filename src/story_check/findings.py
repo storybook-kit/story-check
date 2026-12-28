@@ -5,7 +5,7 @@ import datetime as dt
 import hashlib
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .bible import GRADES
@@ -24,7 +24,8 @@ class Finding:
     believes: str = ""  # what a reader would believe
     repair: str = ""
     rule: str = ""
-    basis: str = ""     # hash of what was looked at and what it was compared with; empty for a check that never misses
+    also: list = field(default_factory=list)    # other pictures it concerns
+    basis: dict = field(default_factory=dict)   # page -> hash of its picture, for a check with eyes; empty for one that never misses
 
     def __post_init__(self):
         if self.grade not in GRADES:
@@ -60,10 +61,10 @@ class Ledger:
             self.records = {r["key"]: r for r in json.loads(self.path.read_text())["findings"]}
 
     def merge(self, found, covered, today=None):
-        """Take in a run. `covered` maps each (checker, page) the run looked at to its basis, "" for a check without eyes.
+        """Take in a run. `covered` maps each (checker, page) the run looked at to the picture's hash, "" for a check without eyes.
 
         An open finding that a run no longer reports is repaired. When its checker has eyes, that also needs a changed
-        basis: an agent that looks at the same picture twice and misses the fault once has not repaired it.
+        picture, there or in one of the others it concerns: an agent that looks at the same picture twice and misses the fault once has not repaired it.
         """
         today = str(today or dt.date.today())
         keys = {f.key for f in found}
@@ -81,7 +82,7 @@ class Ledger:
             pair = (rec["checker"], page_of(rec["at"]))
             if pair not in covered:
                 continue
-            if rec["basis"] and covered[pair] == rec["basis"]:
+            if rec["basis"] and all(covered.get((rec["checker"], p)) == h for p, h in rec["basis"].items()):
                 continue
             rec["status"], rec["repaired_on"] = REPAIRED, today
 

@@ -1,0 +1,188 @@
+{
+ "question": "reader",
+ "pages": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5"
+ ],
+ "fingerprint": "e00b3aceac16ac40d0b363eb9c0522d0790416695ac129024aa4398f0c8d9765",
+ "images": {
+  "1.png": "c89062ee904d913bf74c48e1ebd0b5cd7d2c0571df8257f2efddf60f18bbb88e",
+  "2.png": "deeacb2b409937999a5ec5c5b073d5a93d5a54e1bec27887bd0883f3f64aca27",
+  "3.png": "456f65550e2b3f138f279a97042118639697a45701f31f57df9a54661821de11",
+  "4.png": "0068cf7d0c269f6113032c74e28b16d9192d99a4f7ffbf45fdc40332caf2259f",
+  "5.png": "88a1a7f7a86a9e68bcd088c552d86ab332d48ea7193fe1ae1037cca72ccd258c"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.142519,
+ "answer": {
+  "story": "Nib, a hedgehog with one red spine, lights a new candle and sets off to show it to Odd. He wades a stream and walks on to a house with a blue door while the candle burns down. Indoors he blows out the stub and tells Odd it was longer, and Odd believes him. The joke needs a candle that only gets shorter and an Odd who has not seen it before. The pictures break both: a bird is already there at the start, the candle grows on page 3, and nobody is with Nib at the end.",
+  "pictures": [
+   {
+    "at": "1",
+    "happens": "By a windmill, Nib the hedgehog, with one bent red spine, holds out a tall lit candle. A grey long-legged bird stands facing him. I believed the bird was Odd and that Nib had already arrived, though the words say he is only setting off. I was unsure who the bird was."
+   },
+   {
+    "at": "2",
+    "happens": "Nib walks right with the candle, now a little shorter and with wax running down. In front of him is a brown strip with white curved lines. I took it for a dirt path or a mud patch; only the words say it is a stream."
+   },
+   {
+    "at": "3",
+    "happens": "A blue stream is now on the left, and Nib is on the right of it, facing left towards the water. I believed he had yet to cross, or was going back. The candle is taller than ever, so I wondered if it was a new one. The words say both are dripping, but Nib looks dry."
+   },
+   {
+    "at": "4",
+    "happens": "A hedgehog without a red spine stands before a house with a blue door and a flight of five steps. A short lit candle stands on the grass behind him. I was unsure this was Nib, and thought he had left the candle behind."
+   },
+   {
+    "at": "5",
+    "happens": "Indoors, Nib has his red spine again and holds a short candle that is out. There is a window, a table and a sign, BREAD 5c. The words have Odd answering, but nobody else is there. I thought he had gone into a bread shop and was talking to himself."
+   }
+  ],
+  "problems": [
+   {
+    "at": "5",
+    "also": [
+     "1"
+    ],
+    "kind": "who",
+    "about": "Odd",
+    "wrong": "Odd speaks in the words, but only Nib is in the room.",
+    "believes": "Nib is alone and talking to nobody, or Odd is someone never shown.",
+    "repair": "Draw Odd in the room, facing Nib and the candle stub.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "1",
+    "also": [
+     "5"
+    ],
+    "kind": "who",
+    "about": "the grey bird",
+    "wrong": "A big grey bird stands facing Nib and the new candle just as he sets off to see Odd. It is never named and never seen again.",
+    "believes": "The bird is Odd, who has already seen the candle at full length, so the journey and the last line make no sense.",
+    "repair": "Take the bird out of page 1; if it is Odd, show it first on page 5.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "3",
+    "also": [
+     "1",
+     "2",
+     "4"
+    ],
+    "kind": "size",
+    "about": "the candle",
+    "wrong": "The candle is much taller than on page 2, and taller even than when new on page 1, though it has been burning all the time.",
+    "believes": "The candle grows, or Nib has a different one.",
+    "repair": "Draw the candle shorter than on page 2 and longer than on page 4.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "4",
+    "also": [
+     "3",
+     "5"
+    ],
+    "kind": "object",
+    "about": "the candle",
+    "wrong": "The lit candle stands on the grass behind Nib, and he has no arm out to hold it. On page 5 he is holding it again.",
+    "believes": "Nib has put the candle down and is leaving it behind.",
+    "repair": "Put the short candle in Nib's outstretched hand in front of him, as on the other pages.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "2",
+    "also": [
+     "3"
+    ],
+    "kind": "place",
+    "about": "the stream",
+    "wrong": "The stream is brown here and blue on page 3.",
+    "believes": "It is a dirt path or mud, and the blue water on page 3 is another place.",
+    "repair": "Colour the stream the same blue as on page 3.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "3",
+    "also": [
+     "2",
+     "4"
+    ],
+    "kind": "side",
+    "about": "the way Nib faces",
+    "wrong": "After wading through, Nib faces left, back to the stream, while he travels right on pages 2 and 4.",
+    "believes": "He has not crossed yet, or is turning back home.",
+    "repair": "Flip Nib and the candle to face right, away from the stream.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "4",
+    "also": [
+     "1",
+     "2",
+     "3",
+     "5"
+    ],
+    "kind": "who",
+    "about": "Nib's red spine",
+    "wrong": "The one red spine, the mark Nib is known by, is missing here and is back on page 5.",
+    "believes": "This is another hedgehog, or Nib has lost his spine.",
+    "repair": "Draw the bent red spine on Nib's head as on the other pages.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "4",
+    "also": [],
+    "kind": "words",
+    "about": "the stairs",
+    "wrong": "The words say three stairs, but five are drawn.",
+    "believes": "The words or the picture are wrong, or this is not the house that is meant.",
+    "repair": "Draw three stairs, or change the word to five.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "3",
+    "also": [
+     "4"
+    ],
+    "kind": "wet-or-dry",
+    "about": "Nib after wading",
+    "wrong": "The words say both are dripping, but Nib has no drops, wet fur or puddle; he looks the same as before the stream.",
+    "believes": "Nib did not go through the water, and walking until he was dry on page 4 has no cause.",
+    "repair": "Add water drops falling from Nib and a small puddle under him.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "5",
+    "also": [
+     "4"
+    ],
+    "kind": "place",
+    "about": "the BREAD 5c sign",
+    "wrong": "A price sign for bread hangs in the room, though nothing in the words or on the house outside suggests a shop.",
+    "believes": "Nib has gone into a baker's shop to buy bread, not to Odd's home.",
+    "repair": "Remove the sign, or replace it with a plain picture.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "4",
+    "also": [
+     "2",
+     "3",
+     "5"
+    ],
+    "kind": "drawing",
+    "about": "the wax on the candle",
+    "wrong": "The runs of wax seen on pages 2, 3 and 5 are missing from the candle here.",
+    "believes": "It is a different, clean candle.",
+    "repair": "Add the same runs of wax to the candle.",
+    "grade": "SMALL"
+   }
+  ]
+ }
+}

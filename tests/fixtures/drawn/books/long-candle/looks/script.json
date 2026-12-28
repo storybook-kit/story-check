@@ -1,0 +1,13 @@
+{
+ "question": "script",
+ "pages": [],
+ "fingerprint": "fd78e6be51ef754c1d9f44074fa36e2c5b22d00352f6fe767dfa7075ece058dd",
+ "images": {},
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.043491999999999996,
+ "answer": {
+  "contradictions": []
+ }
+}

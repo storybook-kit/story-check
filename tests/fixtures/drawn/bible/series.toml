@@ -1,0 +1,20 @@
+name = "Nib and Odd"
+hemisphere = "north"
+
+[volumes]
+by = "story-time"
+
+[[volumes.volume]]
+number = 1
+title = "The Small Year"
+until = 2001-08-31
+rule = { id = "VOL-1", source = "owner", date = 2026-01-04 }
+
+[[volumes.volume]]
+number = 2
+title = "Taller"
+from = 2001-09-01
+rule = { id = "VOL-2", source = "owner", date = 2026-01-04 }
+
+[releases]
+access = "later-free"
