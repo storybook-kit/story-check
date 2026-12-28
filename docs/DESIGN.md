@@ -97,7 +97,7 @@ A finding has page and panel, checker, rule id, what is wrong, what a reader wou
 
 **Two orders, kept apart.** Story order comes from dates in the timeline. A series says whether volumes go by story time, by release, or do not exist. Release order is the number within the volume, with date and edition. The volume on a cover, its name on the back cover and the list of stories by volume are checked against the story's date and the stage in the pictures.
 
-**A release** has a number, date, channel, exact files with hashes, the version of each picture's record, the hash of the text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page.
+**A release** has a number, date, channel, exact files with hashes, the version of each picture's record, the hash of the text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page. Where its files are kept outside this computer stands in a file beside it, since copies are made later and move; a release that names none fails the check.
 
 | | Correction | New edition |
 |---|---|---|

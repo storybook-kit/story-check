@@ -90,6 +90,7 @@ story-check -s SERIES record BOOK/EDITION --made made.json
 story-check -s SERIES find --has blue-door --stage nib:small
 story-check -s SERIES release record BOOK/EDITION --kind first --channel shop --date 2026-01-10 --approved-by Ann --note "The first edition." --why "It is ready."
 story-check -s SERIES release preview BOOK/EDITION --date 2026-01-02 --seen-by Ann --note "The proof." --why "It was shown before it could be bought."
+story-check -s SERIES release copy BOOK/PRODUCT --preview 1 --at "https://drive.example/proof" --date 2026-01-02
 story-check -s SERIES release case BOOK/EDITION --out case.html
 story-check -s SERIES release list BOOK/PRODUCT          # and check
 story-check -s SERIES release compare BOOK/PRODUCT --old 1 --new 2
@@ -98,7 +99,9 @@ story-check -s SERIES release access BOOK/PRODUCT --bought 1
 
 A product is what a buyer buys: `[edition] product` in state.toml, or the edition's kind. File names are kept from the series' folder where the file lies in it, so a release can be checked on another computer.
 
-`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release preview` keeps in the same way what somebody was shown before it could be bought: it has its own numbers, needs no open gate, and no buyer's rights hang on it; the first release is compared with the last preview. `release list` shows both, and `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
+`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release preview` keeps in the same way what somebody was shown before it could be bought: it has its own numbers, needs no open gate, and no buyer's rights hang on it; the first release is compared with the last preview. `release list` shows both, and `release check` says whether each one can still be made again; `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
+
+A record holds hashes, not the files. `--copy PLACE` on `record` and `preview`, or `release copy` later, writes down where the files are kept outside this computer; `--what` says which of them are there. A place on the same disk as the book is refused. `release check` exits 1 for a release or preview that names no such place. The tool cannot look there: it keeps what it is told.
 
 [docs/DESIGN.md](docs/DESIGN.md) explains why it is built this way, and what it leaves out.
 

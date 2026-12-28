@@ -5,6 +5,9 @@ buyer buys: the storybook, the comic, a print, a film. Two folders of one book m
 
 A preview is what somebody was shown before there was anything to buy. It is kept as exactly, in `releases/PRODUCT/previews/`,
 with a number of its own; no buyer has it, so no promise hangs on it and the gate does not hold it back.
+
+A record holds the hashes of its files, not the files. Where they are kept outside this computer is written beside it, in
+`releases/PRODUCT/copies/`, because a copy is often made after the record and may move, and the record itself never changes.
 """
 from __future__ import annotations
 
@@ -24,6 +27,8 @@ KINDS = ("first", "correction", "new-edition")
 CHANNELS = ("shelf", "print", "ebook", "shop", "film")
 # a digital copy, a printed book and a film are bought apart, so one product never mixes them
 SOLD_AS = {"shelf": "digital", "ebook": "digital", "shop": "digital", "print": "print", "film": "film"}
+ALL_FILES = "every page and file of this record"
+NO_COPY = "no copy outside this computer is written down (release copy)"
 ISBN_RULE = ("ISBN Users' Manual, 6.2: a separate ISBN is assigned for significant changes to any part of a publication; "
              "corrected misprints, a new cover design and a new price keep it")
 KDP_RULE = "KDP: a page count that changes by more than 10% needs a new edition (https://kdp.amazon.com/en_US/help/topic/G202176900)"
@@ -102,7 +107,7 @@ def draft(book, edition):
 
 
 def record(book, edition, *, kind, channel, date, approved_by, public_note, reason, files=(), isbn=None, outside_number=None, gate=(), past=False,
-           findings=()):
+           findings=(), copies=()):
     """Write the next release. Refuses while the gate is closed, unless `past`: a book already out is recorded as it was."""
     if gate and not past:
         raise ReleaseError("the gate is closed:\n" + "\n".join(f"- {r}" for r in gate))
@@ -110,6 +115,7 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
         raise ReleaseError(f"kind is one of {', '.join(KINDS)}; channel is one of {', '.join(CHANNELS)}")
     if not approved_by.strip() or not public_note.strip() or not reason.strip():
         raise ReleaseError("a release needs who approved it, what changed for a buyer, and why")
+    _check_places(book, copies)
     product = product_of(edition)
     before = load(book, product)
     if (kind == "first") != (not before):
@@ -133,13 +139,15 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
            "public_note": public_note, "reason": reason,
            "findings": _kept(findings), "gate_was_closed": list(gate)}
     _write_new(folder(book, product) / f"{rec['number']}.json", rec, f"release {rec['number']} of {product}")
+    _add_copies(book, rec, copies, ALL_FILES, rec["date"])
     return rec
 
 
-def preview(book, edition, *, date, seen_by, public_note, reason, files=(), outside_number=None, gate=(), findings=()):
+def preview(book, edition, *, date, seen_by, public_note, reason, files=(), outside_number=None, gate=(), findings=(), copies=()):
     """Write down what somebody was shown before it could be bought."""
     if not seen_by.strip() or not public_note.strip() or not reason.strip():
         raise ReleaseError("a preview needs who saw it, what it was, and why it was shown or replaced")
+    _check_places(book, copies)
     product = product_of(edition)
     before = previews(book, product)
     rec = {"format": FORMAT, "book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
@@ -147,7 +155,42 @@ def preview(book, edition, *, date, seen_by, public_note, reason, files=(), outs
            **draft(book, edition), "files": _published(files, book), "changes": differences(before[-1], draft(book, edition)) if before else None,
            "public_note": public_note, "reason": reason, "findings": _kept(findings), "gate_was_closed": list(gate)}
     _write_new(folder(book, product) / "previews" / f"{rec['number']}.json", rec, f"preview {rec['number']} of {product}")
+    _add_copies(book, rec, copies, ALL_FILES, rec["date"])
     return rec
+
+
+def _copies_path(book, rec):
+    return folder(book, rec["product"]) / "copies" / f"{'preview' if rec['kind'] == 'preview' else 'release'}-{rec['number']}.json"
+
+
+def copies(book, rec):
+    """Where the files of a release or preview are kept outside this computer, oldest entry first."""
+    path = _copies_path(book, rec)
+    return _read(path)["copies"] if path.exists() else []
+
+
+def add_copy(book, rec, *, at, date, what=ALL_FILES):
+    """Write down one more place where the files of a release or preview are kept. The tool cannot look there: it keeps what it is told."""
+    if not what.strip():
+        raise ReleaseError("say what is kept there")
+    _check_places(book, [at])
+    _add_copies(book, rec, [at], what, str(_date(date)))
+    return copies(book, rec)
+
+
+def _add_copies(book, rec, places, what, date):
+    if places:
+        entries = copies(book, rec) + [{"at": p, "what": what, "date": date} for p in places]
+        write_json(_copies_path(book, rec), {"format": FORMAT, "copies": entries})
+
+
+def _check_places(book, places):
+    for place in places:
+        if not place.strip():
+            raise ReleaseError("say where the copy is kept")
+        path = Path(place).expanduser()
+        if path.exists() and path.stat().st_dev == book.folder.stat().st_dev:
+            raise ReleaseError(f"{place} is on the same disk as the book, so it is lost together with it: name a place outside this computer")
 
 
 def _published(files, book):
