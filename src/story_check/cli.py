@@ -406,8 +406,8 @@ def cmd_release_history(args):
     heading = history.title(b, book)
     text = history.markdown(heading, found)
     if args.out:
-        args.out.write_text(text)
-    _say(args, {"title": heading, "products": found}, f"{args.out} is written." if args.out else text.rstrip("\n"))
+        args.out.write_text(text, encoding="utf-8")
+    _say(args, {"title": heading, "products": found, "out": str(args.out) if args.out else None}, f"{args.out} is written." if args.out else text.rstrip("\n"))
     return 0
 
 
@@ -415,7 +415,7 @@ def cmd_release_agree(args):
     book, _, _ = _kept(args)
     those = history.entries(book, _split(args.target)[1])
     wrong = history.disagreements(those, args.record)
-    _say(args, {"agree": not wrong, "problems": wrong}, "\n".join(wrong) or f"The same files as {history.name(those[0])}.")
+    _say(args, {"agree": not wrong, "problems": wrong}, "\n".join(p["says"] for p in wrong) or f"The same files as {history.name(those[0])}.")
     return 1 if wrong else 0
 
 

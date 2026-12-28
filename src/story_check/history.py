@@ -11,6 +11,7 @@ from pathlib import Path
 from . import releases
 
 TITLE = re.compile(r"^#\s+(.+?)\s*$", re.M)
+FEW = 4        # so many files are named one by one
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -66,7 +67,10 @@ def markdown(heading, by_product):
                 out.append(f"- **Sold as:** {r['channel']}" + (f", ISBN {r['isbn']}" if r["isbn"] else ""))
             if r["outside_number"]:
                 out.append(f"- **Number outside:** {r['outside_number']}")
-            out += [f"- **File:** {Path(f['file']).name}, sha256 {f['sha256'][:12]}" for f in r["files"]]
+            if len(r["files"]) > FEW:
+                out.append(f"- **Files:** {len(r['files'])}, {Path(r['files'][0]['file']).name} to {Path(r['files'][-1]['file']).name}; their sums are in the record")
+            else:
+                out += [f"- **File:** {Path(f['file']).name}, sha256 {f['sha256'][:12]}" for f in r["files"]]
             out += [f"- **Kept at:** {c['at']} ({', '.join(filter(None, (c['holds'], c['note'], c['date'])))})" for c in r["copies"]]
             if r["no_copy"]:
                 out.append(f"- **NOT FINISHED:** no copy of the {' and '.join(r['no_copy'])} outside the computer is written down")
@@ -76,7 +80,7 @@ def markdown(heading, by_product):
 def outside(path):
     """The sums of the published files in a shop's or printer's own record: JSON with `files`, each with a `sha256`."""
     try:
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
         found = {f["sha256"] for f in data["files"]}
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise releases.ReleaseError(f"{path} is no record of files with their sha256 ({type(e).__name__}: {e})") from None
@@ -86,14 +90,19 @@ def outside(path):
 
 
 def disagreements(those, paths):
-    """What keeps a product's own records and an outside record from naming the same files. `those` newest first, `paths` oldest first."""
+    """What keeps a product's own records and an outside record from naming the same files. `those` newest first, `paths` oldest first.
+
+    Each is {"file": the outside record, "kind": "unknown-files" or "older-than-newest", "says": the same in words}.
+    """
     ours = [(name(r), {f["sha256"] for f in r["files"]}) for r in those]
     out, last = [], None
     for path in paths:
         theirs = outside(path)
         last = next((i for i, (_, files) in enumerate(ours) if files == theirs), None)
         if last is None:
-            out.append(f"{path}: no release or preview here has exactly these files: {', '.join(sorted(s[:12] for s in theirs))}")
+            out.append({"file": str(path), "kind": "unknown-files",
+                        "says": f"{path}: no release or preview here has exactly these files: {', '.join(sorted(s[:12] for s in theirs))}"})
     if last:
-        out.append(f"{paths[-1]} names the files of an older one here ({ours[last][0]}); the newest here is {ours[0][0]}")
+        out.append({"file": str(paths[-1]), "kind": "older-than-newest",
+                    "says": f"{paths[-1]} names the files of an older one here ({ours[last][0]}); the newest here is {ours[0][0]}"})
     return out

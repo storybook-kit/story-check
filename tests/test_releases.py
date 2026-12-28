@@ -237,11 +237,16 @@ class Releases(unittest.TestCase):
         for line in ("- **Pages:** changed: 1, 2, 3, 4, 5", "- **Kept at:** the blue disk (all, 2026-01-10)", "- **Number outside:** B-7", "- **Seen by:** Ann",
                      "- **NOT FINISHED:** no copy of the pages and files outside the computer is written down", "nothing to compare with"):
             self.assertEqual(out.count(line), 1, line)
+        five = [self.root / f"books/long-candle/good/{n}.png" for n in range(1, 6)]
+        releases.preview(*self.edition(), date="2026-01-11", seen_by="Ann", public_note="On the shelf.", reason="To read.", files=five)
+        code, out, _ = cli("-s", self.root, "release", "history", "long-candle")
+        self.assertIn("- **Files:** 5, 1.png to 5.png; their sums are in the record", out)
         page = self.root / "HISTORY.md"
         self.assertEqual(cli("-s", self.root, "release", "history", "long-candle/storybook", "--out", page)[:2], (0, f"{page} is written.\n"))
-        self.assertEqual(page.read_text(), out)
+        self.assertEqual(page.read_text(encoding="utf-8"), out)
+        self.assertEqual(cli("-s", self.root, "release", "history", "long-candle", "--out", self.root / "nowhere/HISTORY.md")[0], 2)
         self.assertEqual(cli("-s", self.root, "release", "history", "long-candle/comic")[0], 2)
-        self.assertEqual(json.loads(cli("-s", self.root, "--json", "release", "history", "long-candle")[1])["products"]["storybook"][0]["kind"], "first")
+        self.assertEqual(json.loads(cli("-s", self.root, "--json", "release", "history", "long-candle")[1])["products"]["storybook"][1]["kind"], "first")
 
     def test_a_shops_own_record_names_the_same_files(self):
         story, candle = self.root / "books/long-candle/story.md", self.root / "books/long-candle/good/2.png"
@@ -261,6 +266,8 @@ class Releases(unittest.TestCase):
         self.assertIn("older one here (Not yet for sale: preview 1)", agree(old)[1])
         code, said = agree(new, other)
         self.assertEqual((code, "3.json: no release or preview here has exactly these files" in said), (1, True))
+        kinds = [p["kind"] for f in (old, other) for p in json.loads(cli("-s", self.root, "--json", "release", "agree", "long-candle/storybook", f)[1])["problems"]]
+        self.assertEqual(kinds, ["older-than-newest", "unknown-files"])
         for text in ("no json", "[]", '{"files": []}', '{"files": [{"sha256": "abc"}]}'):
             other.write_text(text)
             self.assertEqual(agree(other)[0], 2, text)
