@@ -1,13 +1,13 @@
 """One review of one edition: which questions there are, which are still due, and the findings of all checkers."""
 from __future__ import annotations
 
-from . import design, picture, reader, script, state, words
+from . import design, lettering, picture, reader, script, state, words
 from .bible import digest
 from .book import sha256
 from .eyes import Eyes, Misshapen
 from .findings import Ledger, page_of
 
-SEEING = ("picture", "likeness", "setting", "reader")
+SEEING = ("picture", "lettering", "likeness", "setting", "reader")
 READING = ("script", "words")
 
 
@@ -26,6 +26,9 @@ class Review:
                 q = picture.question(self.bible, self.book, self.edition, page) if self.page in (None, page) else None
                 if q:
                     out.append(q)
+        if "lettering" in self.checkers:
+            asked = (lettering.question(self.bible, self.book, self.edition, p) for p in self.edition.pages if self.page in (None, p))
+            out += [q for q in asked if q]
         for page in self.edition.pages:
             if self.page in (None, page) and {"likeness", "setting"} & set(self.checkers):
                 out += [q for q in design.questions(self.bible, self.book, self.edition, page) if q.checker in self.checkers]
@@ -65,6 +68,8 @@ class Review:
             rows = [r for r in self.edition.pictures if page_of(r["at"]) == page]
             b = self.bible
             parts += [rows, [b.places.get(r.get("place")) for r in rows], [b.props.get(p) for r in rows for p in r.get("props", {})]]
+        elif checker == "lettering":
+            parts.append(lettering.expected(self.bible, self.book, self.edition, page))
         elif checker in ("likeness", "setting"):
             parts += [q.fingerprint("", "") for q in design.questions(self.bible, self.book, self.edition, page) if q.checker == checker]
         return digest(parts)
@@ -79,6 +84,10 @@ class Review:
         if looks:
             seen += picture.check(self.bible, self.book, self.edition, looks)
             covered |= {(c, p): self._basis("picture", p) for p in looks for c in ("picture", "rights")}
+        copied = {p: kept[f"lettering-{p}"] for p in self.edition.pages if f"lettering-{p}" in kept}
+        if copied:
+            seen += lettering.check(self.bible, self.book, self.edition, copied)
+            covered |= {("lettering", p): self._basis("lettering", p) for p in copied}
         designs = {(q.checker, q.about, q.pages[0]): kept[q.name] for q in self.questions() if q.checker in ("likeness", "setting") and q.name in kept}
         if designs:
             seen += design.check(self.bible, self.book, self.edition, designs)

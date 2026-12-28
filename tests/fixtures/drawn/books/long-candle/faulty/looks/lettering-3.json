@@ -1,0 +1,22 @@
+{
+ "question": "lettering-3",
+ "pages": [
+  "3"
+ ],
+ "fingerprint": "4229b7aab89a926081daa502d282aca9f979004ac2170c630fa543546e9643d2",
+ "images": {
+  "3.png": "456f65550e2b3f138f279a97042118639697a45701f31f57df9a54661821de11"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.039826799999999996,
+ "answer": {
+  "writing": [
+   {
+    "text": "Nib waded through, and the candle came too. Now both of them were dripping.",
+    "where": "caption"
+   }
+  ]
+ }
+}

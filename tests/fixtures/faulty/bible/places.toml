@@ -17,3 +17,46 @@ id = "lighthouse"
 from = 2001-09-01
 leads_to = []
 rule = { id = "LIGHTHOUSE", source = "owner", date = 2026-01-05 }
+
+# Nib's burrow as three books show it.
+[[place]]
+id = "burrow"
+
+[[place]]
+id = "burrow-outside"
+home = "burrow"
+left_to_right = ["round-window", "red-door", "bench"]
+
+[[place.landmark]]
+id = "red-door"
+color = ["red"]
+joins = ["burrow-outside", "burrow-room"]
+
+[[place]]
+id = "burrow-room"
+home = "burrow"
+left_to_right = ["bench", "red-door", "round-window"]
+
+[[place.landmark]]
+id = "red-door"
+color = ["red"]
+
+# a later book: the same door opens into a passage, is green, and the window has changed sides
+[[place]]
+id = "burrow-passage"
+home = "burrow"
+left_to_right = ["red-door", "round-window", "bench"]
+rule = { id = "PASSAGE", source = "notes", date = 2026-01-05 }
+
+[[place.landmark]]
+id = "red-door"
+color = ["green"]
+
+# and one that sees the door from afar, which is no fault
+[[place]]
+id = "burrow-pantry"
+home = "burrow"
+
+[[place.landmark]]
+id = "red-door"
+far = true

@@ -86,6 +86,7 @@ An agent that is told what to find tends to find it. So the agent with eyes neve
 | `series` | stories with each other: stages, homes, returning things, volumes | no |
 | `reader` | the pages alone, read by someone who has not seen the script; then laid beside the script | yes |
 | `words` | reading age (each edition says its own; a comic for every age has none), repetition, lettering limits, words against state; double meanings, reading aloud | partly |
+| `lettering` | the writing on the page, copied by an agent that does not know the script, against the script and the volume's lines | yes |
 | `rights` | privacy words, faces, signs and letters in the art; hands over to existing checks | partly |
 
 A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or it is `declined` with a reason and a name.

@@ -1,0 +1,22 @@
+{
+ "question": "lettering-1",
+ "pages": [
+  "1"
+ ],
+ "fingerprint": "e797bb5768b1313894b704e81a6c2fbb6e90dd44f042b5313f86ae94d6026869",
+ "images": {
+  "1.png": "c89062ee904d913bf74c48e1ebd0b5cd7d2c0571df8257f2efddf60f18bbb88e"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0401,
+ "answer": {
+  "writing": [
+   {
+    "text": "Nib had one red spine, and a new candle. He lit it, and set off to show it to Odd.",
+    "where": "caption"
+   }
+  ]
+ }
+}

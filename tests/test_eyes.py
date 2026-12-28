@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from story_check import bible, book, eyes, picture, review, words
+from story_check import bible, book, eyes, lettering, picture, review, words
 from test_checks import FIXTURES, cli, copy_of
 
 STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
@@ -41,13 +41,13 @@ class Asking(unittest.TestCase):
         with agent(FIXTURES / "nothing-wrong.json"):
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             first = json.loads(out)
-            self.assertEqual((first["due"], first["cost_usd"]), ([], 6.5))
+            self.assertEqual((first["due"], first["cost_usd"]), ([], 9.0))
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             self.assertEqual(json.loads(out)["cost_usd"], 0)
         page = root / "books/long-candle/good/3.png"
         page.write_bytes(page.read_bytes() + b"changed")
         _, out, _ = cli("-s", root, "plan", "long-candle/good")
-        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "likeness-nib-3", "reader"])
+        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "lettering-3", "likeness-nib-3", "reader"])
 
     def test_no_answer_is_never_a_pass(self):
         root = copy_of(self, "drawn")
@@ -154,6 +154,30 @@ class Drawn(unittest.TestCase):
         found = {(f["book"], f["edition"], f["checker"], f["at"], f["kind"]) for f in self.results()}
         for fault in json.loads((FIXTURES / "drawn/planted.json").read_text()):
             self.assertIn(tuple(fault[k] for k in ("book", "edition", "checker", "at", "kind")), found, fault["fault"])
+
+
+class Lettering(unittest.TestCase):
+    def found(self, words, *writing, volume=None):
+        b = bible.load(FIXTURES / "drawn")
+        b.series["volumes"]["print"] = [{"page": "back", "text": "Vol. {number}: {title}"}]
+        page = book.Edition("e", Path("."), volume=volume, pages={"back": Path("x")}, pictures=[{"at": "back", "words": words}])
+        answer = {"writing": [{"text": t, "where": "balloon"} for t in writing]}
+        return [(f.kind, f.grade) for f in lettering.check(b, None, page, {"back": answer})]
+
+    def test_case_punctuation_and_line_breaks_do_not_count(self):
+        self.assertEqual(self.found(["Are you a lamp?", "No."], "ARE YOU A LAMP", "no"), [])
+        self.assertEqual(self.found("Nib sat. He slept.", "Nib sat.", "He slept."), [])
+        self.assertEqual(self.found(["Nib sat.", "He slept."], "Nib sat. He slept."), [])
+
+    def test_a_misprint_a_gap_and_too_much(self):
+        self.assertEqual(self.found("Three stairs up to it", "Tree stairs up to it"), [("differs", "DISTRACTS")])
+        self.assertEqual(self.found(["Nib sat.", "Good night, moon."], "Nib sat."), [("missing", "BREAKS")])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Good night."), [("extra", "DISTRACTS")])
+
+    def test_the_back_names_the_volume(self):
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Vol. 1: The Small Year", volume=1), [])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", volume=1), [("missing", "DISTRACTS")])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Vol. 1: The Small Year", volume=2)[0][0], "missing")
 
 
 class Sizes(unittest.TestCase):

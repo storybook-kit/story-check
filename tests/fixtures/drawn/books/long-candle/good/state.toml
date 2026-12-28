@@ -11,6 +11,7 @@ volume = 1
 
 [[picture]]
 at = "1"
+words = "Nib had one red spine, and a new candle. He lit it, and set off to show it to Odd."
 place = "way-home"
 beside = "mill"
 who = { nib = { facing = "right", wet = false } }
@@ -20,6 +21,7 @@ show = [["nib", "right-of", "mill"]]
 
 [[picture]]
 at = "2"
+words = "He came to the stream. Wax ran down the candle, drip, drip."
 place = "way-home"
 beside = "stream"
 who = { nib = { facing = "right", wet = false } }
@@ -28,6 +30,7 @@ show = [["nib", "left-of", "stream"]]
 
 [[picture]]
 at = "3"
+words = "Nib waded through, and the candle came too. Now both of them were dripping."
 place = "way-home"
 beside = "stream"
 who = { nib = { facing = "right", wet = true } }
@@ -37,6 +40,7 @@ because = { nib = "he wades through" }
 
 [[picture]]
 at = "4"
+words = "He walked until he was dry. Then there was a blue door, with three stairs up to it. The candle was not so long any more."
 place = "way-home"
 beside = "stairs"
 who = { nib = { facing = "right", wet = false } }
@@ -46,6 +50,7 @@ because = { nib = "he walks until he is dry" }
 
 [[picture]]
 at = "5"
+words = "Indoors, Nib blew the candle out, to keep what was left. \"It was longer,\" he said. \"I believe you,\" said Odd."
 place = "kitchen"
 who = { nib = { facing = "right", wet = false }, odd = { facing = "left" } }
 props = { candle = { size = 0.21, sheds = true } }

@@ -1,6 +1,24 @@
 {
  "findings": [
   {
+   "key": "6a21df78cd",
+   "checker": "words",
+   "at": "4",
+   "about": "words",
+   "kind": "too-many",
+   "wrong": "26 words; the limit is 25",
+   "grade": "DISTRACTS",
+   "believes": "",
+   "repair": "Cut, or move words to the next page.",
+   "rule": "STORYBOOK-WORDS",
+   "also": [],
+   "basis": {},
+   "status": "repaired",
+   "first_seen": "2026-12-28",
+   "last_seen": "2026-12-28",
+   "repaired_on": "2026-12-28"
+  },
+  {
    "key": "fba713b0c5",
    "checker": "reader",
    "at": "3",

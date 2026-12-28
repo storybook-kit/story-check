@@ -29,9 +29,11 @@ Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exi
 | Checker | Compares | Agent |
 |---|---|---|
 | `state` | each row of the state table with the rows before it | no |
-| `series`, `script` | the timeline, and a story's text, with the bible | for reading the text |
+| `series` | the timeline with the stages, homes and volumes; and the views of one home that different books show with each other | no |
+| `script` | a story's text with the bible | for reading the text |
 | `picture` | what is on a page with the state table and the bible: who, where, facing, sizes measured from boxes, steps counted, sides | yes |
 | `likeness`, `setting` | a page with the approved picture of a character's stage, or of a place | yes |
+| `lettering` | the writing on a page with the `words` of its rows, and with what each volume prints on its cover, back or last page | yes |
 | `reader` | the finished pages alone, read by somebody who has not seen the text; then that account with the text | yes |
 | `words` | word and balloon limits, reading grade; reading aloud | for reading aloud |
 | `rights` | writing painted into the art | yes |
@@ -74,7 +76,9 @@ In a state table, a change the story explains carries its reason, `because = { n
 
 A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair.
 
-In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. A prop with `needs_reason = true` changes its `state` only where the row says why.
+In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. Places with the same `home` are views of one home, and what one book says of a door must hold in the next: a landmark with `joins = ["yard", "kitchen"]` opens nowhere else, unless a view only sees it from afar (`far = true`).
+
+A prop with `needs_reason = true` changes its `state` only where the row says why.
 
 ## Records and releases
 

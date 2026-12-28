@@ -121,7 +121,7 @@ def kitchen(d):
 
 def draw(folder, faulty):
     def save(im, name):
-        ImageDraw.Draw(im).multiline_text((40, 24), WORDS[name - 1], fill=INK, font=ImageFont.load_default(32), spacing=12)
+        ImageDraw.Draw(im).multiline_text((40, 24), WORDS[name - 1].replace("three", "tree") if faulty else WORDS[name - 1], fill=INK, font=ImageFont.load_default(32), spacing=12)
         im.save(HERE / folder / f"{name}.png", optimize=True)
 
     im, d = page()

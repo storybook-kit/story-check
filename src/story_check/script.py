@@ -47,9 +47,48 @@ def check_story(bible, story):
     return out
 
 
+def check_places(bible):
+    """Places that share a `home` are views of one home, whichever books they come from, and must fit together.
+
+    A part named in several views is the same thing. A door says what it `joins`; a view that only sees it from afar marks
+    it `far = true`. Parts that two views share lie in the same order, or in the mirrored one, as from inside and outside.
+    """
+    out, homes = [], {}
+    for place in bible.places.values():
+        if place.get("home"):
+            homes.setdefault(place["home"], []).append(place)
+
+    def add(place, about, kind, wrong, believes, repair):
+        out.append(Finding("series", "", f"{place['id']}: {about}", kind, wrong, "BREAKS", believes, repair, bible.rule_id(place)))
+
+    for home, views in homes.items():
+        parts = {}
+        for view in views:
+            for part in view.get("landmark", []):
+                parts.setdefault(part["id"], []).append((view, part))
+        for name, seen in parts.items():
+            joined, by = next(((set(part["joins"]), view) for view, part in seen if part.get("joins")), (None, None))
+            for view, part in seen:
+                if joined and view["id"] not in joined and not part.get("far"):
+                    add(view, name, "door", f"the {name} of {home} joins {' and '.join(sorted(joined))} ({by['id']}); here it opens into {view['id']}",
+                        "These are two different homes.", f"Say how {view['id']} lies to them, or give it another door.")
+                for key in ("color", "count"):
+                    first = next((other for other in seen if key in other[1]), None)
+                    if key in part and part[key] != first[1][key]:
+                        add(view, f"{name} {key}", "part", f"the {name} has {key} {part[key]} here and {first[1][key]} in {first[0]['id']}",
+                            "These are two different homes.", "Make them the same.")
+        for i, one in enumerate(views):
+            for two in views[i + 1:]:
+                order = [[x for x in v.get("left_to_right", []) if x in w.get("left_to_right", [])] for v, w in ((one, two), (two, one))]
+                if order[0] not in (order[1], order[1][::-1]):
+                    add(two, one["id"], "layout", f"left to right it is {', '.join(order[1])} here and {', '.join(order[0])} in {one['id']}",
+                        "These are two different homes.", "Give both the same order, or the mirrored one.")
+    return out
+
+
 def check_series(bible):
-    """Every story, and their order: `number` rises with the date."""
-    out, last = [], None
+    """Every story, and their order: `number` rises with the date. And the places the books share."""
+    out, last = check_places(bible), None
     for story in bible.stories.values():
         out += check_story(bible, story)
     for story in sorted((s for s in bible.stories.values() if "number" in s), key=lambda s: s["number"]):

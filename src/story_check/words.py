@@ -1,7 +1,7 @@
 """The words checker: limits an edition sets for its words, measured; and an agent that reads the text aloud.
 
 Limits come from the edition's entry in style.toml and are only checked where they are given: a comic for every age has no
-reading grade. A row's `words` is what the reader sees in that picture, `balloons` how many balloons it has.
+reading grade. A row's `words` is what the reader sees in that picture (one text or a list), `balloons` how many balloons it has.
 """
 from __future__ import annotations
 
@@ -55,7 +55,8 @@ def check_edition(bible, edition):
     pages, out = {}, []
     for row in edition.pictures:
         if "words" in row:
-            pages[page_of(row["at"])] = pages.get(page_of(row["at"]), 0) + count(row["words"])
+            words = row["words"] if isinstance(row["words"], str) else " ".join(row["words"])
+            pages[page_of(row["at"])] = pages.get(page_of(row["at"]), 0) + count(words)
         most = style.get("balloons_per_picture")
         if most and row.get("balloons", 0) > most:
             out.append(Finding(CHECKER, row["at"], "balloons", "balloons", f"{row['balloons']} balloons; the limit is {most}", "DISTRACTS",
