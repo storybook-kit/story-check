@@ -1,0 +1,33 @@
+{
+ "state": [
+  ["2.1", "nib: wet", "changed", "BREAKS", ""],
+  ["2.2", "candle", "no-pieces", "DISTRACTS", "CANDLE"],
+  ["3.1", "nib", "skipped", "DISTRACTS", "WAY-HOME"],
+  ["3.2", "candle", "station-size", "DISTRACTS", "CANDLE"],
+  ["4.1", "candle", "size", "BREAKS", "CANDLE"],
+  ["4.2", "candle", "state-back", "BREAKS", "CANDLE"],
+  ["5.1", "nib", "went-back", "BREAKS", "WAY-HOME"],
+  ["5.2", "candle", "held-twice", "BREAKS", ""],
+  ["6.1", "time", "earlier", "BREAKS", ""],
+  ["6.2", "nib", "jumped", "BREAKS", "WAY-HOME"],
+  ["8 (2)", "nib", "went-back", "BREAKS", "WAY-HOME"],
+  ["9", "king", "unknown", "SMALL", ""],
+  ["9", "crown", "unknown", "SMALL", ""],
+  ["9", "castle", "unknown", "SMALL", ""],
+  ["9", "king", "both", "DISTRACTS", ""],
+  ["7", "CANDLE", "bend-refused", "DISTRACTS", "CANDLE"],
+  ["7", "BELL", "bend-reason", "SMALL", "BELL"]
+ ],
+ "series": [
+  ["", "first-frost: nib", "stage", "BREAKS", "NIB-SMALL"],
+  ["", "first-frost: lighthouse", "home", "BREAKS", "LIGHTHOUSE"],
+  ["", "first-frost: season", "season", "DISTRACTS", ""],
+  ["", "first-frost: volume", "volume", "BREAKS", "VOL-1"],
+  ["", "first-frost", "order", "DISTRACTS", ""]
+ ],
+ "script": [
+  ["", "NO-SNOW-YET", "watch", "BREAKS", "NO-SNOW-YET"],
+  ["", "NO-MATCHES", "watch", "DISTRACTS", "NO-MATCHES"],
+  ["", "comic: volume", "cover-volume", "BREAKS", ""]
+ ]
+}

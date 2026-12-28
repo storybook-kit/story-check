@@ -1,0 +1,19 @@
+[[place]]
+id = "way-home"
+left_to_right = ["mill", "stream", "bridge", "stairs", "blue-door"]
+one_way = true
+leads_to = ["kitchen"]
+count = { stairs = 3 }
+rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05, words = "He always goes home from left to right." }
+
+[[place]]
+id = "kitchen"
+until = 2001-08-31
+leads_to = ["way-home"]
+rule = { id = "KITCHEN", source = "owner", date = 2026-01-05 }
+
+[[place]]
+id = "lighthouse"
+from = 2001-09-01
+leads_to = []
+rule = { id = "LIGHTHOUSE", source = "owner", date = 2026-01-05 }

@@ -1,0 +1,28 @@
+[[character]]
+id = "nib"
+name = "Nib"
+
+[[character.stage]]
+id = "small"
+from = 2001-03-01
+until = 2001-08-31
+height = 0.6
+look = "a small hedgehog with short pale spines, one bent spine over the left ear"
+rule = { id = "NIB-SMALL", source = "owner", date = 2026-01-04, words = "He is small until the autumn." }
+
+[[character.stage]]
+id = "tall"
+from = 2001-09-01
+height = 0.9
+look = "a hedgehog with long brown spines"
+rule = { id = "NIB-TALL", source = "owner", date = 2026-01-04 }
+
+[[character]]
+id = "odd"
+name = "Odd"
+
+[[character.stage]]
+id = "grown"
+height = 1.0
+look = "a gray heron with one white feather"
+rule = { id = "ODD-GROWN", source = "owner", date = 2026-01-04 }

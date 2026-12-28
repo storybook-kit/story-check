@@ -1,0 +1,12 @@
+[[character]]
+id = "nib"
+rule = { id = "TWICE", source = "owner", date = 2026-01-04 }
+[[character.stage]]
+id = "small"
+until = 2001-08-31
+[[character.stage]]
+id = "tall"
+from = 2001-08-01
+rule = { id = "TWICE", source = "owner", date = 2026-01-04 }
+[[character]]
+name = "Nobody"

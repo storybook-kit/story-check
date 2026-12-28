@@ -1,0 +1,56 @@
+[edition]
+kind = "comic"
+volume = 1
+
+[[picture]]
+at = "1"
+place = "way-home"
+beside = "mill"
+time = "afternoon"
+who = { nib = { facing = "right", wet = false, holds = "candle" } }
+props = { candle = { size = 0.6, state = "lit" }, bell = { size = 0.2 } }
+
+[[picture]]
+at = "2.1"
+place = "way-home"
+beside = "stream"
+who = { nib = { facing = "right", wet = true, holds = "candle" } }
+props = { candle = { size = 0.5, sheds = true } }
+because = { nib = "he wades in" }
+
+[[picture]]
+at = "2.2"
+aside = true
+place = "kitchen"
+who = { odd = { facing = "left" } }
+
+[[picture]]
+at = "3"
+place = "way-home"
+beside = "bridge"
+time = "evening"
+who = { nib = { facing = "right", wet = true, holds = "candle" } }
+props = { candle = { size = 0.4, sheds = true }, bell = { size = 0.4 } }
+bends = { BELL = "Nib hears it louder than it is" }
+
+[[picture]]
+at = "4"
+place = "way-home"
+beside = "stairs"
+props = { candle = { sheds = true } }
+
+[[picture.moment]]
+who = { nib = { wet = true } }
+props = { candle = { size = 0.35 , station = "first stair" } }
+
+[[picture.moment]]
+who = { nib = { wet = true } }
+props = { candle = { size = 0.3 } }
+
+[[picture]]
+at = "5"
+day = 2
+place = "kitchen"
+time = "morning"
+who = { nib = { wet = false }, odd = { facing = "left" } }
+props = { candle = { size = 0.3, state = "out" } }

@@ -1,0 +1,14 @@
+[[prop]]
+id = "candle"
+against = "nib"
+size = "only-shrinks"
+sheds = true
+size_at = { mill = 0.6, stairs = 0.3 }
+states = ["new", "lit", "out"]
+one_way = true
+rule = { id = "CANDLE", source = "script", date = 2026-01-05, words = "It burns down all the way home." }
+
+[[prop]]
+id = "bell"
+size = "constant"
+rule = { id = "BELL", source = "script", date = 2026-01-05, may_bend = true }

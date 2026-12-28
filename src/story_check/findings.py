@@ -1,0 +1,104 @@
+"""Findings: what a checker reports, and the file that keeps each one open until it is repaired or declined."""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import os
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from .bible import GRADES
+
+OPEN, REPAIRED, DECLINED = "open", "repaired", "declined"
+
+
+@dataclass
+class Finding:
+    checker: str
+    at: str             # "4.2" is page 4, panel 2; "" is the whole book
+    about: str          # the character, prop or thing it concerns
+    kind: str           # a fixed word per check, so the same fault keeps the same key between runs
+    wrong: str
+    grade: str
+    believes: str = ""  # what a reader would believe
+    repair: str = ""
+    rule: str = ""
+    basis: str = ""     # hash of what was looked at and what it was compared with; empty for a check that never misses
+
+    def __post_init__(self):
+        if self.grade not in GRADES:
+            raise ValueError(f"grade {self.grade!r} is not one of {', '.join(GRADES)}")
+
+    @property
+    def key(self):
+        text = "|".join((self.checker, self.at, self.about, self.kind, self.rule))
+        return hashlib.sha256(text.encode()).hexdigest()[:10]
+
+
+def page_of(at):
+    """The page of "4.2", and of "8 (2)", the second moment of one picture."""
+    return at.split(" ")[0].split(".")[0]
+
+
+def place_key(at):
+    """Sorts "4.2" before "10.1", and names such as "cover" before numbers."""
+    return [(1, int(p), "") if p.isdigit() else (0, 0, p) for p in at.replace(" (", ".").rstrip(")").split(".")]
+
+
+def ranked(records):
+    return sorted(records, key=lambda r: (GRADES.index(r["grade"]), place_key(r["at"]), r["checker"]))
+
+
+class Ledger:
+    """The findings of one edition, kept in findings.json."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.records = {}
+        if self.path.is_file():
+            self.records = {r["key"]: r for r in json.loads(self.path.read_text())["findings"]}
+
+    def merge(self, found, covered, today=None):
+        """Take in a run. `covered` maps each (checker, page) the run looked at to its basis, "" for a check without eyes.
+
+        An open finding that a run no longer reports is repaired. When its checker has eyes, that also needs a changed
+        basis: an agent that looks at the same picture twice and misses the fault once has not repaired it.
+        """
+        today = str(today or dt.date.today())
+        keys = {f.key for f in found}
+        for f in found:
+            old = self.records.get(f.key)
+            rec = {"key": f.key, **asdict(f), "status": OPEN, "first_seen": today, "last_seen": today}
+            if old:
+                rec["first_seen"] = old["first_seen"]
+                if old["status"] == DECLINED:
+                    rec["status"], rec["declined"] = DECLINED, old["declined"]
+            self.records[f.key] = rec
+        for key, rec in self.records.items():
+            if rec["status"] != OPEN or key in keys:
+                continue
+            pair = (rec["checker"], page_of(rec["at"]))
+            if pair not in covered:
+                continue
+            if rec["basis"] and covered[pair] == rec["basis"]:
+                continue
+            rec["status"], rec["repaired_on"] = REPAIRED, today
+
+    def decline(self, key, by, reason, today=None):
+        if key not in self.records:
+            raise KeyError(f"no finding {key}")
+        if not by.strip() or not reason.strip():
+            raise ValueError("declining a finding needs a name and a reason")
+        rec = self.records[key]
+        rec["status"] = DECLINED
+        rec["declined"] = {"by": by, "reason": reason, "date": str(today or dt.date.today())}
+
+    def with_status(self, status):
+        return ranked(r for r in self.records.values() if r["status"] == status)
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"findings": ranked(self.records.values())}, indent=1, ensure_ascii=False) + "\n")
+        os.replace(tmp, self.path)

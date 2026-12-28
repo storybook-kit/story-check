@@ -1,0 +1,6 @@
+[[story]]
+id = "one"
+home = "moon"
+stage = { nib = "old", odd = "grown" }
+[[watch]]
+rule = { id = "EMPTY", source = "owner" }

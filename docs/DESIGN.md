@@ -1,0 +1,116 @@
+# story-check: the design
+
+A series keeps its rules as data (the bible). A command checks a book against them and keeps the findings. The tool is general and public; a bible stays in the repository of its series.
+
+## The bible
+
+TOML files, because people can read and edit them and Python reads them without a library. Records that the tool writes are JSON.
+
+```
+bible/series.toml       name, volumes, which checkers apply
+bible/characters.toml   looks by stage, approved pictures, sizes, what never changes, what they know and would never do
+bible/places.toml       order from left to right, objects, counts (steps), seen from outside and inside, from when to when
+bible/props.toml        size and state, and which way they may change
+bible/timeline.toml     each story's date, stage, home, season, volume; what may not appear before when
+bible/style.toml        each edition's line, color, lettering limits
+bible/facts.toml        what is true, who said it, what is made up
+books/<id>/story.md     the approved text
+books/<id>/<edition>/state.toml       one row for each picture
+books/<id>/<edition>/pictures/*.json  one record for each picture
+books/<id>/<edition>/findings.json, runs/, releases/
+```
+
+Every rule has `id`, `source` and `date`. `source = "owner"` wins over every other source; among owner rules the latest date wins. A rule can say that it may be broken on purpose (`may_bend = true`, for "either is fine"); the picture then keeps the reason. When a rule changes, the pages that were checked against its old text are due again.
+
+An invented example, filled:
+
+```toml
+# characters.toml
+[[character]]
+id = "nib"
+name = "Nib"
+never = ["wears clothes", "crosses water alone"]
+[[character.stage]]
+id = "small"
+from = 2001-03-01
+until = 2001-08-31
+height = 0.6                  # against the ruler, a sitting Odd = 1
+look = "short pale spines, one bent spine over the left ear"
+approved = "sheets/nib-small-v2.png"
+rule = { id = "NIB-SMALL", source = "owner", date = 2026-01-04, words = "He is small until the autumn." }
+
+# props.toml
+[[prop]]
+id = "candle"
+measure = "height against Nib standing"
+size = "only-shrinks"
+size_at = { bridge = 0.5, stairs = 0.35 }   # a size for each station of the way
+rule = { id = "CANDLE-SHRINKS", source = "script", date = 2026-01-05 }
+
+# places.toml
+[[place]]
+id = "way-home"
+left_to_right = ["mill", "stream", "bridge", "stairs", "blue-door"]
+count = { stairs = 3 }
+rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05 }
+
+# state.toml: what each picture must show
+[[picture]]
+at = "4.2"                    # page 4, panel 2
+place = "way-home"
+beside = "bridge"
+who = { nib = { facing = "right", pose = "standing", wet = false, holds = "candle" } }
+props = { candle = { size = 0.5, state = "lit" } }
+absent = ["odd"]
+words = "Still burning."
+```
+
+A picture that shows several moments at once, such as one character three times on a spread, lists them in order as `[[picture.moment]]`.
+
+## A record for every picture
+
+Written when the picture is made, completed by the checks: series, story, edition, page, panel and version; date, time of day, season, weather and stage in the story world; who, where, facing, expression, clothes, wet or dry, props, what is behind; tool, model, prompt, references and sheets with their hashes, edits, rights; the rules checked, by whom, with what result; the picture it replaces and why. `story-check find` answers questions over all records: every picture with one door, one coat, or made from a sheet that has been replaced.
+
+## The checkers
+
+An agent that is told what to find tends to find it. So the agent with eyes never sees the state table: it reports what is in each picture, with boxes in pixels, and the program compares that report with the table and the bible.
+
+| Checker | Compares | Eyes |
+|---|---|---|
+| `script` | text with bible: ages, places, seasons, order, things that can't be there yet, volume | no |
+| `state` | each row with the row before it: sizes, wet and dry, position, who holds what | no |
+| `picture` | what was seen with the row: who, where, facing, size from boxes, steps counted, left and right | yes |
+| `likeness` | the character with the approved picture of that stage | yes |
+| `setting` | what was seen with the place, inside against outside, and with other books | yes |
+| `series` | stories with each other: stages, homes, returning things, volumes | no |
+| `reader` | the pages alone, read by someone who has not seen the script; then laid beside the script | yes |
+| `words` | reading age (each edition says its own; a comic for every age has none), repetition, lettering limits, words against state; double meanings, reading aloud | partly |
+| `rights` | privacy words, faces, signs and letters in the art; hands over to existing checks | partly |
+
+A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or it is `declined` with a reason and a name.
+
+`story-check gate` refuses export while a BREAKS is open **or a page has not been looked at since it changed**. Each run stores the hashes of the pages, rules and sheets it used; only what changed is looked at again. Without `--eyes` nothing is spent; `--plan` prints how many agent calls a run would make.
+
+## Orders, editions and releases
+
+**Two orders, kept apart.** Story order comes from dates in the timeline. A series says whether volumes go by story time, by release, or do not exist. Release order is the number within the volume, with date and edition. The volume on a cover, its name on the back cover and the list of stories by volume are checked against the story's date and the stage in the pictures.
+
+**A release** has a number, date, channel, exact files with hashes, the version of each picture and text, the printer's or shop's number, ISBN if any, who approved it, a public change log, and an internal one that names findings and rules. A release is never rewritten, and two can be compared page by page.
+
+| | Correction | New edition |
+|---|---|---|
+| What changed | misprints, or a mended picture that leaves the story as it was | text, pages, title or art changed in substance |
+| ISBN | stays | new: "significant changes to any part or parts of a publication" (ISBN Users' Manual, 6.2). Title, language, dimensions and format always need one; cover design and price do not |
+| Shop | a new file in the same listing | KDP: a new title when the page count changes by more than 10% ([help page](https://kdp.amazon.com/en_US/help/topic/G202176900)) |
+| Copyright page | unchanged | says that it is a revised edition, with the new ISBN; the year of the new version is enough in the notice ([17 USC 401](https://www.copyright.gov/title17/92chap4.html)) |
+
+The manual does not say when a mended picture is "significant". That is the owner's decision each time: the tool brings the case with both pictures side by side, and stores the answer and its reason.
+
+**What a buyer may open** is the owner's rule, stored with the product. The first rule supported: the edition bought and every later one of the same product. Older editions stay available. A comic, a print or a film of the same story is another product.
+
+## Not in the first version
+
+- Film: its script and state table work; moving pictures are not looked at.
+- Measuring size when two things stand at different depths. The record says so and the check is skipped, not guessed.
+- Finding similar published works. The checker asks for the result of the existing search and its date.
+- Uploading to shops, and any web page. Reports are Markdown and JSON.

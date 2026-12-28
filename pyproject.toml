@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "story-check"
+dynamic = ["version"]
+description = "Check a picture book, comic or story series against its own rules, and whether each picture follows from the last"
+readme = "README.md"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+story-check = "story_check.cli:main"
+
+[project.urls]
+Source = "https://github.com/storybook-kit/story-check"
+
+[tool.setuptools.dynamic]
+version = {attr = "story_check.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

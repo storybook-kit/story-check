@@ -1,0 +1,26 @@
+[[story]]
+id = "long-candle"
+number = 1
+date = 2001-06-10
+season = "summer"
+stage = { nib = "small", odd = "grown" }
+home = "kitchen"
+volume = 1
+
+[[story]]
+id = "first-frost"
+number = 2
+date = 2001-05-20
+season = "autumn"
+stage = { nib = "tall" }
+home = "lighthouse"
+volume = 2
+
+[[watch]]
+words = ["snow", "ice"]
+from = 2001-12-01
+rule = { id = "NO-SNOW-YET", source = "owner", date = 2026-01-04, grade = "BREAKS" }
+
+[[watch]]
+words = ["matches"]
+rule = { id = "NO-MATCHES", source = "owner", date = 2026-01-04 }

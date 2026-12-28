@@ -1,0 +1,106 @@
+# One planted fault in each picture from 2 on, named in the comment above it.
+[edition]
+kind = "comic"
+volume = 2
+
+[[picture]]
+at = "1"
+place = "way-home"
+beside = "mill"
+time = "evening"
+who = { nib = { wet = false, holds = "candle" } }
+props = { candle = { size = 0.6, state = "lit" }, bell = { size = 0.2 } }
+
+# wet, and nothing says why
+[[picture]]
+at = "2.1"
+place = "way-home"
+beside = "mill"
+who = { nib = { wet = true, holds = "candle" } }
+
+# smaller, and no pieces
+[[picture]]
+at = "2.2"
+place = "way-home"
+beside = "stream"
+props = { candle = { size = 0.5 } }
+who = { nib = { wet = true } }
+
+# passes the bridge without being seen there
+[[picture]]
+at = "3.1"
+place = "way-home"
+beside = "stairs"
+who = { nib = { wet = true } }
+
+# not the size the bible gives for the stairs
+[[picture]]
+at = "3.2"
+place = "way-home"
+beside = "stairs"
+props = { candle = { size = 0.4, sheds = true } }
+
+# larger again
+[[picture]]
+at = "4.1"
+place = "way-home"
+props = { candle = { size = 0.55 } }
+
+# not lit yet, after it was lit
+[[picture]]
+at = "4.2"
+place = "way-home"
+props = { candle = { state = "new" } }
+
+# back at the bridge
+[[picture]]
+at = "5.1"
+place = "way-home"
+beside = "bridge"
+who = { nib = { wet = true } }
+
+# both hold it
+[[picture]]
+at = "5.2"
+place = "way-home"
+beside = "bridge"
+who = { nib = { holds = "candle" }, odd = { holds = "candle" } }
+
+# earlier on the same day
+[[picture]]
+at = "6.1"
+place = "way-home"
+time = "morning"
+
+# no way leads there
+[[picture]]
+at = "6.2"
+place = "lighthouse"
+who = { nib = { wet = true } }
+
+# a rule that may not be bent, and one bent without a reason
+[[picture]]
+at = "7"
+bends = { CANDLE = "I like it", BELL = " " }
+
+# the second moment is the wrong one
+[[picture]]
+at = "8"
+day = 2
+place = "way-home"
+
+[[picture.moment]]
+beside = "stairs"
+who = { nib = {} }
+
+[[picture.moment]]
+beside = "bridge"
+who = { nib = {} }
+
+# nobody the bible knows, shown and absent
+[[picture]]
+at = "9"
+place = "castle"
+who = { king = {} }
+props = { crown = {} }
+absent = ["king"]
