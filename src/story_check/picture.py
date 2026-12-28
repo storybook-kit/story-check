@@ -19,6 +19,8 @@ RELATIONS = ("in", "on", "under", "left-of", "right-of", "in-front-of", "behind"
 COLORS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "tan", "gray", "black", "white")
 NEAR = 0.25          # how far a measured size may be from the wanted one, as a part of it: boxes drawn by eye are no better
 UNSEEN = 0.05        # a difference below this part of the ruler's height is not noticed, whatever its proportion
+SIDE_BY_SIDE = 0.1   # how far two characters' sizes may be from the bible's, as a part of the ruler, before one looks the wrong age
+SAME_FLOOR = 0.05    # feet this close, as a part of the taller one's height, stand at the same distance from us
 STRIKING = 0.15      # from this part of the ruler's height on, a thing that may not grow has plainly grown
 
 
@@ -130,6 +132,42 @@ def measured(bible, seen):
         if _height(who[0]["box"]) > 0:
             out[t["what"]] = max(out.get(t["what"], 0), round(_longest(t["box"]) / _height(who[0]["box"]), 2))
     return out
+
+
+def _stage(bible, who, story):
+    """The stage a character is in during a story: the one the story names, or the one of its date. {} when there is none."""
+    character, date = bible.characters.get(who, {}), story.get("date")
+    named = [s for s in character.get("stage", []) if s["id"] == story.get("stage", {}).get(who)]
+    return (named[0] if named else bible.stage_on(who, date) if character and date else None) or {}
+
+
+def heights(bible, who, story):
+    """How tall a character is during a story against the ruler, by pose: {"standing": 0.6, "sitting": 0.55}, as far as the bible says."""
+    entry = {**bible.characters.get(who, {}), **_stage(bible, who, story)}
+    return {pose: entry[key] for pose, key in (("standing", "height"), ("sitting", "sitting")) if entry.get(key)}
+
+
+def _side_by_side(bible, story, row, seen):
+    """Two characters whose feet are on one line, compared with their sizes in the bible."""
+    by_name = {}
+    for c in seen["characters"]:
+        by_name.setdefault(c["who"], []).append(c)
+    known = []
+    for who, ones in by_name.items():
+        want = heights(bible, who, story).get(ones[0]["pose"])
+        if len(ones) == 1 and ones[0]["whole"] and want and _height(ones[0]["box"]) > 0:
+            known.append((want, who, ones[0]))
+    known.sort(key=lambda k: (k[0], k[1]))
+    for i, (small, who, a) in enumerate(known):
+        for tall, other, b in known[i + 1:]:
+            if abs(a["box"][3] - b["box"][3]) > SAME_FLOOR * max(_height(a["box"]), _height(b["box"])):
+                continue
+            size = round(tall * _height(a["box"]) / _height(b["box"]), 2)
+            if abs(size - small) <= SIDE_BY_SIDE:
+                continue
+            stage = _stage(bible, who, story) or bible.characters[who]
+            yield Finding(CHECKER, row["at"], f"{who} / {other}", "height", f"{who}, {a['pose']}, measures {size} beside {other}, {b['pose']}; the bible says {small}", "DISTRACTS",
+                          f"{who} has another age here.", f"Draw {who} at {small}, where {other} {b['pose']} is {tall}.", bible.rule_id(stage.get("size", {}), bible.rule_id(stage)))
 
 
 def _differs(size, want):
@@ -283,6 +321,8 @@ def check(bible, book, edition, answers):
         for row, seen in zip(rows, panels):
             looks[row["at"]] = seen
             out += _compare_panel(bible, row, seen)
+            if not row.get("aside"):
+                out += _side_by_side(bible, bible.stories.get(book.story, {}) if book else {}, row, seen)
             if seen["letters"]:
                 out.append(Finding("rights", row["at"], "letters", "letters", f"writing in the art: {'; '.join(seen['letters'])}", "DISTRACTS",
                                    repair="Take the writing out of the picture."))

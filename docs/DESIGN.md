@@ -35,7 +35,8 @@ never = ["wears clothes", "crosses water alone"]
 id = "small"
 from = 2001-03-01
 until = 2001-08-31
-height = 0.6                  # against the ruler, a sitting Odd = 1
+height = 0.6                  # top of the head, standing, against the ruler, a sitting Odd = 1
+sitting = 0.5                 # the same, sitting; two characters with their feet on one line are measured against each other
 look = "short pale spines, one bent spine over the left ear"
 approved = "sheets/nib-small-v2.png"
 rule = { id = "NIB-SMALL", source = "owner", date = 2026-01-04, words = "He is small until the autumn." }
