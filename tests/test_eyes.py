@@ -235,6 +235,10 @@ class Lettering(unittest.TestCase):
         self.assertEqual(self.found("Nib sat. He slept.", "Nib sat.", "He slept."), [])
         self.assertEqual(self.found(["Nib sat.", "He slept."], "Nib sat. He slept."), [])
 
+    def test_a_text_of_signs_alone_is_not_asked_for(self):
+        self.assertEqual(self.found(["?!", "Nib sat."], "Nib sat."), [])
+        self.assertEqual(self.found(["?!", "Nib sat."], "?!", "Nib sat."), [])
+
     def test_a_misprint_a_gap_and_too_much(self):
         self.assertEqual(self.found("Three stairs up to it", "Tree stairs up to it"), [("differs", "DISTRACTS")])
         self.assertEqual(self.found(["Nib sat.", "Good night, moon."], "Nib sat."), [("missing", "BREAKS")])

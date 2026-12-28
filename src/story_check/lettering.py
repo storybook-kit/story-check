@@ -17,7 +17,7 @@ import re
 
 from .eyes import Question
 from .findings import Finding, page_of
-from .picture import TEXT, _choice, _list, _object
+from .schema import TEXT, array, choice, obj
 
 CHECKER = "lettering"
 WHERE = ("balloon", "caption", "sound", "title", "label", "small-print", "sign-in-the-art")
@@ -35,8 +35,8 @@ def _list_of(words):
 
 
 def expected(bible, book, edition, page):
-    """[(at, text, rule id)] of what must be printed on a page."""
-    out = [(r["at"], text, "") for r in edition.pictures if page_of(r["at"]) == page and "words" in r for text in _list_of(r["words"]) if text.strip()]
+    """[(at, text, rule id)] of what must be printed on a page. A text of signs alone ("?!") is left out, since `check` does not compare signs."""
+    out = [(r["at"], text, "") for r in edition.pictures if page_of(r["at"]) == page and "words" in r for text in _list_of(r["words"]) if _plain(text)]
     number = edition.volume
     volume = next((v for v in bible.volumes if v["number"] == number), None)
     if volume:
@@ -49,7 +49,7 @@ def expected(bible, book, edition, page):
 def question(bible, book, edition, page):
     if page not in edition.pages or not expected(bible, book, edition, page):
         return None
-    return Question(f"lettering-{page}", PROMPT, [edition.pages[page]], _object(writing=_list(_object(text=TEXT, where=_choice(WHERE)))), [page], CHECKER)
+    return Question(f"lettering-{page}", PROMPT, [edition.pages[page]], obj(writing=array(obj(text=TEXT, where=choice(WHERE)))), [page], CHECKER)
 
 
 def _plain(text):

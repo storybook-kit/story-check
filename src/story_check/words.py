@@ -9,7 +9,7 @@ import re
 
 from .eyes import Question
 from .findings import Finding, page_of
-from .picture import TEXT, _choice, _list, _object
+from .schema import TEXT, array, choice, obj
 
 CHECKER = "words"
 KINDS = ("stumble", "repetition", "double-meaning", "too-hard", "unclear", "more-than-one-idea", "against-picture")
@@ -95,8 +95,8 @@ def question(bible, book):
               "should not; a word too hard for its listeners; a sentence that can be misunderstood; a second idea that pulls away from the first. "
               "A refrain, a joke and a deliberate rhythm are not faults. An empty list is a good answer. "
               f"BREAKS: it cannot be printed so; DISTRACTS: a listener stops; SMALL: a matter of polish.\n\n<text>\n{text}\n</text>")
-    return Question("words", prompt, [], _object(places=_list(_object(words=TEXT, kind=_choice(KINDS), wrong=TEXT, better=TEXT,
-                                                                       grade=_choice(("BREAKS", "DISTRACTS", "SMALL"))))))
+    return Question("words", prompt, [], obj(places=array(obj(words=TEXT, kind=choice(KINDS), wrong=TEXT, better=TEXT,
+                                                                       grade=choice(("BREAKS", "DISTRACTS", "SMALL"))))))
 
 
 def check_answer(answer):

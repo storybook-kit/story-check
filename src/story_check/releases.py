@@ -43,10 +43,14 @@ def load(book, product):
 
 
 def _read(path):
+    text = path.read_text()
+    if not text.strip():
+        # store.write_json claims a name this way on a disk without hard links
+        raise ReleaseError(f"{path} is empty: it is being written, or was cut off while it was. If nothing is writing it, delete it and make the record again")
     try:
-        data = json.loads(path.read_text())
-    except ValueError:
-        raise ReleaseError(f"{path} is being written, or was cut off while it was") from None
+        data = json.loads(text)
+    except ValueError as e:
+        raise ReleaseError(f"{path} is damaged ({e}): put it back from a copy, a release is never written again") from None
     return known(data, path)
 
 

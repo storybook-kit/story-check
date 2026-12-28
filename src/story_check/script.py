@@ -6,6 +6,7 @@ import re
 from .bible import GRADES, within
 from .eyes import Question
 from .findings import Finding
+from .schema import obj
 
 SEASONS = {"north": ("winter", "spring", "summer", "autumn"), "south": ("summer", "autumn", "winter", "spring")}
 
@@ -134,10 +135,6 @@ def check_text(bible, book):
     return out
 
 
-def _object(**properties):
-    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
-
-
 def _entry(bible, story):
     """What the bible says about one story's moment, each line with its rule's id: {id: line}."""
     date, out = story["date"], {}
@@ -174,9 +171,9 @@ def question(bible, book):
               "A story may leave the home and go somewhere else, may invent an event, a joke or an animal that talks, and need not mention what the entry says: none of these is a "
               "fault. Quote the words. An empty list is a good answer. BREAKS: it contradicts the other books; DISTRACTS: somebody who knows them wonders; "
               "SMALL: a matter of taste.\n\n<entry>\n" + "\n".join(f"{k}: {v}" for k, v in entry.items()) + f"\n</entry>\n\n<text>\n{book.text}\n</text>")
-    item = _object(words={"type": "string"}, rule={"type": "string", "enum": list(entry)}, wrong={"type": "string"}, repair={"type": "string"},
+    item = obj(words={"type": "string"}, rule={"type": "string", "enum": list(entry)}, wrong={"type": "string"}, repair={"type": "string"},
                    grade={"type": "string", "enum": list(GRADES)})
-    return Question("script", prompt, [], _object(contradictions={"type": "array", "items": item}), checker="script")
+    return Question("script", prompt, [], obj(contradictions={"type": "array", "items": item}), checker="script")
 
 
 def check_answer(bible, answer):

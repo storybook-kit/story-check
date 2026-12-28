@@ -137,10 +137,11 @@ class Releases(unittest.TestCase):
 
     def test_a_release_cut_off_is_named(self):
         self.record()
-        (self.root / "books/long-candle/releases/storybook/1.json").write_text("")
-        code, _, err = cli("-s", self.root, "release", "list", "long-candle/storybook")
-        self.assertEqual(code, 2)
-        self.assertIn("cut off", err)
+        for text, says in (("", "cut off"), ('{"number": 1', "put it back from a copy")):
+            (self.root / "books/long-candle/releases/storybook/1.json").write_text(text)
+            code, _, err = cli("-s", self.root, "release", "list", "long-candle/storybook")
+            self.assertEqual(code, 2)
+            self.assertIn(says, err)
 
     def test_a_disk_without_hard_links_will_do(self):
         with mock.patch("os.link", side_effect=PermissionError("not permitted")):

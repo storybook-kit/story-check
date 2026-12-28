@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .eyes import Question
 from .findings import Finding, page_of
-from .picture import NUMBER, TEXT, _choice, _list, _object
+from .schema import NUMBER, TEXT, array, choice, obj
 
 PARTS = ("markings", "color", "shape", "proportions", "missing-part", "extra-part", "clothes", "drawing-style")
 GRADE = {"another": "BREAKS", "noticeable": "DISTRACTS", "slight": "SMALL"}
@@ -16,7 +16,7 @@ SCALE = "`another`: a child would take it for another one; `noticeable`: a reade
 
 
 def _schema():
-    return _object(differences=_list(_object(panel=NUMBER, part=_choice(PARTS), what=TEXT, how_much=_choice(GRADE))))
+    return obj(differences=array(obj(panel=NUMBER, part=choice(PARTS), what=TEXT, how_much=choice(GRADE))))
 
 
 def questions(bible, book, edition, page):

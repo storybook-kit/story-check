@@ -89,6 +89,7 @@ A prop with `needs_reason = true` changes its `state` only where the row says wh
 story-check -s SERIES record BOOK/EDITION --made made.json
 story-check -s SERIES find --has blue-door --stage nib:small
 story-check -s SERIES release record BOOK/EDITION --kind first --channel shop --date 2026-01-10 --approved-by Ann --note "The first edition." --why "It is ready."
+story-check -s SERIES release preview BOOK/EDITION --date 2026-01-02 --seen-by Ann --note "The proof." --why "It was shown before it could be bought."
 story-check -s SERIES release case BOOK/EDITION --out case.html
 story-check -s SERIES release list BOOK/PRODUCT          # and check
 story-check -s SERIES release compare BOOK/PRODUCT --old 1 --new 2
