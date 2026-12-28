@@ -12,6 +12,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+fresh = ["pillow>=11"]
+
 [project.scripts]
 story-check = "story_check.cli:main"
 

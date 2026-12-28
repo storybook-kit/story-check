@@ -17,6 +17,12 @@ def agent(answers=None):
     return mock.patch.dict(os.environ, env)
 
 
+def look_fresh(root, target="long-candle/good"):
+    """Let the stub be every viewer of an edition, with nothing that two of them say."""
+    with agent(FIXTURES / "fresh.json"):
+        return cli("-s", root, "--json", "fresh", target, "--eyes", "--at-once", 4)
+
+
 class Questions(unittest.TestCase):
     """The agent is never told what a picture should show."""
 
@@ -230,7 +236,7 @@ class Decisions(unittest.TestCase):
         root, _ = self.ledger()
         path = root / "books/long-candle/faulty/findings.json"
         data = json.loads(path.read_text())
-        path.write_text(json.dumps({**data, "format": data["format"] + 1}))
+        path.write_text(json.dumps({**data, "format": eyes.FORMAT + 1}))
         code, _, err = cli("-s", root, "left", "long-candle/faulty")
         self.assertEqual(code, 2)
         self.assertIn("update story-check", err)
@@ -284,7 +290,9 @@ class Decisions(unittest.TestCase):
 
 class Gate(unittest.TestCase):
     def test_open_for_the_good_edition(self):
-        code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/good")
+        root = copy_of(self, "drawn")
+        look_fresh(root)
+        code, out, _ = cli("-s", root, "gate", "long-candle/good")
         self.assertEqual((code, out), (0, "long-candle/good may be exported.\n"))
 
     def test_closed_while_a_story_break_is_open(self):
@@ -427,9 +435,9 @@ class Drawn(unittest.TestCase):
         self.assertEqual(got["due"], [], "a question changed: run story-check -s tests/fixtures/drawn run --eyes")
         return got["findings"]
 
-    def test_the_good_edition_has_no_open_finding(self):
-        # what a careful reader still remarked on was declined with a reason, as the owner of a real book would
-        self.assertEqual([f["wrong"] for f in self.results() if f["book"] == "long-candle" and f["edition"] in ("", "good")], [])
+    def test_the_good_edition_has_nothing_open_but_a_readers_small_remark(self):
+        # it had been declined, which nobody can do any more with what a reader stumbled over
+        self.assertEqual([(f["checker"], f["grade"]) for f in self.results() if f["book"] == "long-candle" and f["edition"] in ("", "good")], [("reader", "SMALL")])
 
     def test_every_planted_fault_is_found_by_its_checker(self):
         found = {(f["book"], f["edition"], f["checker"], f["at"], f["kind"]) for f in self.results()}

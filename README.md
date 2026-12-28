@@ -11,6 +11,7 @@ story-check -s SERIES run                        # every book and the timeline
 story-check -s SERIES run BOOK/EDITION           # one edition of one book
 story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not looked at yet; costs nothing
 story-check -s SERIES run BOOK/EDITION --eyes    # let it look at those pages
+story-check -s SERIES fresh BOOK/EDITION --eyes  # what people who know nothing think of the pictures
 story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition may be exported
 story-check -s SERIES findings BOOK/EDITION      # what is still open
 story-check -s SERIES decide BOOK/EDITION ID --by NAME --repair "Paint the door blue."
@@ -26,9 +27,49 @@ BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3
     repair: Draw candle at 0.4 or smaller.
 ```
 
-Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exits 0 when nothing is open yet and pages are still to be looked at; it says how many (`due` in the JSON). Only `gate` answers whether a book is safe to export. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent.
+`run` ends with what nobody looked at: a page without a picture, a figure or place the bible names no approved picture of, a retired edition (`nobody_looked` in the JSON).
+
+Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exits 0 when nothing is open yet and pages are still to be looked at; it says how many (`due` in the JSON). Only `gate` answers whether a book is safe to export. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent, and `fresh` needs Pillow to cut figures out.
+
+## Fresh eyes
+
+Whoever knows the plan sees what is meant. A list of facts to tick off passes a picture that holds every fact and still shows an arm no body has. So before anything else counts, `fresh` shows the pictures to viewers who know nothing, and asks each one open question: what do you honestly think of it? What matters is what they are shown:
+
+- each picture alone;
+- each animal and person cut out large;
+- each animal and person from all its pages, side by side;
+- the whole book, in order.
+
+Two viewers get each of these, and none hears of another, of the plan, of a doubt or of an earlier remark. Then their answers are laid side by side. Each viewer also lists, in their own words, what would have to be mended before they would buy the book. The report has four parts, and before them whatever was said about the whole, such as a style without anything of its own:
+
+1. What two or more want mended, one of whom saw the picture or the book whole, **blocks the book**.
+2. What two or more want mended who saw only pieces cut out does not block. It is **to be tried once** in a new painting.
+3. What two said, or one wants mended, **goes along** with the finished book.
+4. How many more there are, each said by one viewer who can live with it (all of them are in `--json`).
+
+The report ends with what nobody could have seen. Every sentence in it is checked against what the viewer said.
+
+**Nobody can close, decline or grade what they said**, and there is no command that asks again about the same picture. Change the picture, and new viewers see it. The same holds for what the `reader` stumbles over.
+
+```sh
+story-check fresh --pictures 1.png 2.png --keep looks --eyes            # loose pictures; with --book also as a whole
+story-check fresh --pictures p*.png --keep looks --dummy --eyes         # sketches with the real words, before anything is painted
+story-check -s SERIES retire BOOK/EDITION --by NAME --reason "It is painted anew."
+```
+
+Without `--eyes` it prints what is kept, and costs nothing. `--at-once 3` asks three viewers at a time. A book of 16 pictures with two figures raises about a hundred questions; a dummy raises three. `[edition] dummy = true` in state.toml marks an edition as a dummy. Cutting figures out needs Pillow: `pip install "story-check[fresh] @ git+https://github.com/storybook-kit/story-check"`. With `--json`: `due`, `remarks` (each with `pages`, `what`, `said`, `overall` for what is about the whole, and `verdict`: `blocks`, `try-once`, `goes-along` or `minor`; `null` while something is due), `nobody_looked`, `failed` and `cost_usd`. Exit code 1 when something blocks or is still due.
+
+How this came about: a finished picture book had passed every checker below. Its owner stopped at once at an arm that hung to the knee, at a figure cut in half, and at a tail that grew from a cat's side. On those pictures, and ten others, viewers who saw one picture found the arm and the half figure at once, whatever the wording of the question. The tail was found only when the cat was cut out large, and that the cat was painted in two manners only when it lay beside itself. The blind reader had reported the arm, and somebody who knew the plan had declined it.
+
+Viewers find something in every picture, so an empty list means that something went wrong. They are politer than a buyer.
+
+**The yardstick.** First, everything that two viewers said was to block. They agreed on 56 remarks about three plates of *The Tale of Tom Kitten* (Beatrix Potter, 1907), so that rule would have stopped a classic. The rule above was then tried with new viewers on the same three plates and on six pictures that an owner had rejected. Nothing blocks the classic, and eleven things block the six pictures, the arm to the knee first of all. Not everything was found: this time nobody named the tail. So a single fault in the drawing of a body can slip through, and every report says so: somebody has to look at every page at full size. The rule was made while looking at these pictures and has been tried on few others. A figure less than a third as large as the largest one in its picture is not shown large, because there any brush stroke looks like a fault.
+
+`retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
 
 ## The checkers
+
+These compare the pictures with the plan. They help whoever paints, and they can stop a book; that they find nothing accepts none.
 
 | Checker | Compares | Agent |
 |---|---|---|
@@ -46,7 +87,7 @@ Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exi
 
 The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. `claude` runs in a temporary folder that holds copies of the pages it is asked about, and may read only there; your own command sets its own limits. An answer that does not have the asked shape is refused and not kept. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
 
-Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY.
+Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, something that two fresh viewers want mended, or a retired edition.
 
 ### How well it sees
 
@@ -56,7 +97,7 @@ On a finished 16-page comic with nine known story breaks, the picture checker fo
 - How size differences are graded was adjusted after the first run on that same comic.
 - The blind reader, which had no such help, saw eight of the nine and called three of them BREAKS THE STORY. So the table is worth its work, and the reader catches what nobody thought to put in it.
 
-An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book. `run --eyes --again` gives you a second reading of what has not changed; it adds to the findings and closes none.
+An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion. What comes from comparing with the plan can be declined with a reason; what the reader stumbled over cannot. `run --eyes --again` gives you a second reading of what has not changed; it adds to the findings and closes none.
 
 Measured sizes are read from boxes drawn by eye, good to about a quarter. They are only taken where a thing and its ruler are whole and equally far away.
 
@@ -79,7 +120,7 @@ Every rule has an `id`, a `source` and a `date`, and a finding names the rule it
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
-A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen. `seen` closes one whose repair a person saw; a run that still reports the fault opens it again. If it had been declined, who declined it and why is kept with it.
+A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason; a finding of the `reader` cannot be declined, graded or marked as seen. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen. `seen` closes one whose repair a person saw; a run that still reports the fault opens it again. If it had been declined, who declined it and why is kept with it.
 
 `findings.json` holds these decisions (declined, decided, graded, seen), and no run can make them again: keep it under version control.
 

@@ -11,6 +11,7 @@ from .bible import GRADES
 from .store import FORMAT, known, write_json
 
 OPEN, REPAIRED, DECLINED = "open", "repaired", "declined"
+READER = "reader"       # what somebody stumbled over who knew nothing: nobody who knows the plan may argue it away
 
 
 @dataclass
@@ -77,9 +78,11 @@ class Ledger:
             rec = {"key": f.key, **asdict(f), "status": OPEN, "first_seen": today, "last_seen": today}
             if old:
                 rec["first_seen"] = old["first_seen"]
-                if old["status"] == DECLINED:
+                if old["status"] == DECLINED and f.checker != READER:
                     rec["status"], rec["declined"] = DECLINED, old["declined"]
                 rec.update({k: old[k] for k in ("decided", "seen", "was_declined") if k in old})
+                if old["status"] == DECLINED and f.checker == READER:
+                    rec["was_declined"] = old["declined"]
                 if "regraded" in old:
                     rec["regraded"], rec["grade"] = old["regraded"], old["regraded"]["grade"]
             self.records[f.key] = rec
@@ -98,8 +101,21 @@ class Ledger:
             raise KeyError(f"no finding {key}")
         return self.records[key]
 
-    def decline(self, key, by, reason, today=None):
+    def _arguable(self, key):
         rec = self._known(key)
+        if rec["checker"] == READER:
+            raise ValueError(f"{key} is what a reader stumbled over. Nobody can close or grade it: change the picture, and let a new reader read the book")
+        return rec
+
+    def withdraw(self):
+        """Open again whatever was declined, and keep who declined it and why. Returns how many there were."""
+        some = self.with_status(DECLINED)
+        for rec in some:
+            rec["status"], rec["was_declined"] = OPEN, rec.pop("declined")
+        return len(some)
+
+    def decline(self, key, by, reason, today=None):
+        rec = self._arguable(key)
         if not by.strip() or not reason.strip():
             raise ValueError("declining a finding needs a name and a reason")
         rec["status"] = DECLINED
@@ -119,7 +135,7 @@ class Ledger:
 
         One that was declined may be mended after all: who declined it, and why, is kept as `was_declined`.
         """
-        rec = self._known(key)
+        rec = self._arguable(key)
         if not by.strip() or not what.strip():
             raise ValueError("a repair that was seen needs a name and what was seen")
         if rec["status"] == REPAIRED:
@@ -131,7 +147,7 @@ class Ledger:
 
     def regrade(self, key, by, grade, reason, today=None):
         """A person's grade stands, whatever grade a later run gives the same finding."""
-        rec = self._known(key)
+        rec = self._arguable(key)
         if grade not in GRADES:
             raise ValueError(f"grade {grade!r} is not one of {', '.join(GRADES)}")
         if not by.strip() or not reason.strip():

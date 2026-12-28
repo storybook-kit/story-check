@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, bible as bibles, book as books, history, records, releases, script
+from . import __version__, bible as bibles, book as books, fresh, history, records, releases, script
 from .eyes import EyesError
 from .findings import DECLINED, OPEN, Ledger, ranked
 from .review import READING, SEEING, Review, TextReview
@@ -81,7 +81,9 @@ def _reviews(b, args, targets):
         book = books.load(args.series, book_id)
         if only and only not in book.editions:
             raise books.BookError(f"{book_id} has no edition {only}")
-        chosen = [only] if only else list(book.editions)
+        if only and book.editions[only].retired:
+            raise books.BookError(f"{book_id}/{only} is retired: {book.editions[only].retired['reason']}")
+        chosen = [only] if only else [name for name in book.editions if not book.editions[name].retired]
         yield book, only, [Review(b, book, book.editions[name], args.checker or SEEING, args.page) for name in chosen]
 
 
@@ -89,7 +91,7 @@ def cmd_run(args):
     b = bibles.load(args.series)
     if args.again and not args.eyes:
         raise ValueError("--again needs --eyes")
-    report, left, due, before, spent, failed = [], [], [], [], 0.0, []
+    report, left, due, before, spent, failed, blind = [], [], [], [], 0.0, [], []
     if args.target:
         targets = [_split(args.target)]
     else:
@@ -113,11 +115,15 @@ def cmd_run(args):
             ledger = review.update(not args.dry_run)
             report += _records(book, edition, ledger.with_status(OPEN))
             left += _records(book, edition, ledger.left())
+            if edition and review.edition.pages:
+                blind += [f"{name}: {text}" for text in review.nobody_looked()]
+        if not only:
+            blind += [f"{book.id}/{name}: it is retired" for name, edition in book.editions.items() if edition.retired]
         if only:
             # a finished book carries its text too: what was last found in it belongs on the same list
             left += _records(book, "", Ledger(book.folder / "findings.json").left())
     if args.json:
-        out = {"findings": report, **({"left": ranked(left)} if args.target else {}), "due": due, "worded_before": before, "failed": failed, "cost_usd": round(spent, 4)}
+        out = {"findings": report, **({"left": ranked(left)} if args.target else {}), "due": due, "worded_before": before, "nobody_looked": blind, "failed": failed, "cost_usd": round(spent, 4)}
         print(json.dumps(out, indent=1, ensure_ascii=False))
         return 2 if failed else 1 if report else 0
     shown = None
@@ -134,6 +140,8 @@ def cmd_run(args):
         print(f"Not looked at: {len(due)} questions are due (story-check plan lists them, run --eyes asks them).")
     if before:
         print(_worded_before(before))
+    if blind:
+        print("\nNOBODY LOOKED AT\n" + "\n".join(f"- {text}" for text in blind))
     if args.target:
         _print_left(ranked(left))
     for text in failed:
@@ -167,10 +175,76 @@ def _one(args):
 
 
 def _closed(b, book, edition):
-    reasons = Review(b, book, edition).closed_because()
+    if edition.retired:
+        return [f"it is retired: {edition.retired['reason']} ({edition.retired['by']}, {edition.retired['date']})"]
+    reasons = Review(b, book, edition).closed_because() + fresh.closed_because(edition)
     if book.text:
         reasons += [f"open in the text: {r['wrong']} (id {r['key']})" for r in TextReview(b, book).update().with_status(OPEN) if r["grade"] == "BREAKS"]
     return reasons
+
+
+def cmd_fresh(args):
+    """Show pictures to people who know nothing, and print what they said in their own words."""
+    if bool(args.target) == bool(args.pictures) or bool(args.pictures) != bool(args.keep) or args.at_once < 1:
+        raise ValueError("name BOOK/EDITION, or --pictures with --keep FOLDER; --at-once is 1 or more")
+    if args.target and (args.book or args.dummy):
+        raise ValueError("--book and --dummy go with --pictures; an edition says `dummy = true` in its state.toml")
+    if args.target:
+        _, _, edition = _one(args)
+        if edition.retired:
+            raise ValueError(f"{args.target} is retired: {edition.retired['reason']}")
+        look, name = fresh.of_edition(edition), args.target
+    else:
+        for path in args.pictures:
+            if not path.is_file():
+                raise ValueError(f"{path}: no such file")
+        pages = {path.stem: path for path in args.pictures}
+        if len(pages) < len(args.pictures):
+            raise ValueError("two pictures have the same name")
+        look, name = fresh.Fresh(args.keep, pages, args.dummy, book=args.book), str(args.keep)
+    failed = []
+    if args.eyes:
+        failed = look.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True), args.at_once)
+    due, remarks = look.due(), look.remarks()
+    several = [r for r in remarks or [] if fresh.blocks(r)]
+    if args.json:
+        print(json.dumps({"due": [q.name for q in due], "remarks": remarks and [{**r, "verdict": fresh.verdict(r)} for r in remarks], "nobody_looked": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
+    else:
+        if remarks is None:
+            print(f"{len(due)} questions are due" + ("." if args.eyes else "; --eyes asks them, and what follows from them."))
+        else:
+            one_place = [r for r in remarks if not r["overall"]]
+            for title, some in (("ABOUT THE WHOLE, whoever said it", [r for r in remarks if r["overall"]]),
+                                ("TWO OR MORE WANT IT MENDED, each alone, and one of them saw it whole: this blocks", [r for r in one_place if fresh.blocks(r)]),
+                                ("TWO OR MORE WANT IT MENDED who saw only pieces cut out: to be tried once", [r for r in one_place if fresh.try_once(r)]),
+                                ("TWO SAID IT, or one wants it mended: goes along with the finished book", [r for r in one_place if fresh.goes_along(r)])):
+                print(f"\n{title} ({len(some)})")
+                for r in some:
+                    print(f"- {', '.join(r['pages']) or 'all'}: {r['what']}" + (" (this blocks)" if r["overall"] and fresh.blocks(r) else ""))
+                    for s in r["said"]:
+                        print(("    wants it mended, who saw " if s["must"] else "    who saw ") + f"{s['saw']}: {s['words']}")
+            print(f"\n{sum(not (fresh.blocks(r) or fresh.try_once(r) or fresh.goes_along(r)) for r in one_place)} more, each said by one who can live with it, are in --json.")
+        print("\nNOBODY COULD HAVE SEEN")
+        for text in look.unseen():
+            print(f"- {text}")
+        if args.eyes:
+            print(f"\nThis run's questions cost ${look.eyes.spent:.2f} at list price.")
+    for text in failed:
+        print(f"story-check: no usable answer: {text}", file=sys.stderr)
+    return 2 if failed else 1 if several or due else 0
+
+
+def cmd_retire(args):
+    _, _, edition = _one(args)
+    if edition.retired and Ledger(edition.folder / "findings.json").with_status(DECLINED) == []:
+        raise ValueError(f"{args.target} is retired already: {edition.retired['reason']}")
+    if not edition.retired:                     # else an earlier try stopped before the findings were opened; who retired it stays
+        edition.retire(args.by, args.reason)
+    ledger = Ledger(edition.folder / "findings.json")
+    n = ledger.withdraw()
+    ledger.save()
+    print(f"{args.target} is retired: {edition.retired['reason']} {n} findings that had been declined are open again; nothing was deleted.")
+    return 0
 
 
 def cmd_gate(args):
@@ -507,7 +581,21 @@ def parser():
         x.add_argument("--page", help="only this page (leaves the blind reader out, who needs them all)")
         x.add_argument("--checker", action="append", choices=SEEING + READING, help="only the questions of this checker; may be repeated")
         x.set_defaults(run=act)
-    g = sub.add_parser("gate", help="exit 0 only when an edition may be exported: every page looked at, nothing that BREAKS open")
+    h = sub.add_parser("fresh", help="what people who know nothing think of the pictures, in their own words; without --eyes it costs nothing")
+    h.add_argument("target", nargs="?", metavar="BOOK/EDITION")
+    h.add_argument("--pictures", nargs="+", type=Path, help="loose pictures instead of an edition")
+    h.add_argument("--book", action="store_true", help="with --pictures: they are all the pages of a book, in order, and are also read as a whole")
+    h.add_argument("--keep", type=Path, help="with --pictures: the folder that keeps the answers")
+    h.add_argument("--dummy", action="store_true", help="with --pictures, in place of --book: all the pages of a book, in order, as sketches with the real words, made before anything is painted")
+    h.add_argument("--eyes", action="store_true", help="ask whatever is due; costs money or usage")
+    h.add_argument("--at-once", type=int, default=1, help="how many are asked at the same time (default: 1)")
+    h.set_defaults(run=cmd_fresh)
+    t = sub.add_parser("retire", help="mark an edition that is replaced: what had been declined is open again, it is checked no more, and it may never be exported; to take it back, delete retired.json")
+    t.add_argument("target", metavar="BOOK/EDITION")
+    t.add_argument("--by", required=True)
+    t.add_argument("--reason", required=True)
+    t.set_defaults(run=cmd_retire)
+    g = sub.add_parser("gate", help="exit 0 only when an edition may be exported: every page looked at, nothing that BREAKS open, nothing that two fresh viewers want mended")
     g.add_argument("target")
     g.set_defaults(run=cmd_gate)
     c = sub.add_parser("record", help="write or complete the record of each page's present picture")

@@ -1,13 +1,16 @@
 """A book: its text, and for each edition the state table and the finished pages."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
+import json
 import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .bible import questions_mixed_up
+from .store import FORMAT, known, write_json
 
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
@@ -25,6 +28,13 @@ class Edition:
     pages: dict = field(default_factory=dict)       # page id -> image file
     pictures: list = field(default_factory=list)    # the rows of the state table, in reading order
     info: dict = field(default_factory=dict)
+    retired: dict = field(default_factory=dict)     # by whom, when and why it was replaced; empty while it is in use
+
+    def retire(self, by, reason, today=None):
+        if not by.strip() or not reason.strip():
+            raise BookError("retiring an edition needs a name and a reason")
+        self.retired = {"by": by, "reason": reason, "date": str(today or dt.date.today())}
+        write_json(self.folder / "retired.json", {"format": FORMAT, **self.retired})
 
 
 @dataclass
@@ -106,7 +116,9 @@ def load_edition(folder):
         if not path.is_file():
             raise BookError(f"{folder}/state.toml: page {page}: {path} does not exist")
         pages[page] = path
-    return Edition(folder.name, folder, info.get("kind", "storybook"), info.get("volume"), pages, rows, info)
+    path = folder / "retired.json"
+    retired = known(json.loads(path.read_text()), path) if path.is_file() else {}
+    return Edition(folder.name, folder, info.get("kind", "storybook"), info.get("volume"), pages, rows, info, retired)
 
 
 def load(series_root, book_id):

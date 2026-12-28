@@ -41,13 +41,14 @@ class Question:
     checker: str = ""
     about: str = ""     # the character or place it is about, where a page has several questions of one checker
     earlier: list = field(default_factory=list)     # earlier wordings of the same question, whose answers still count
+    made_of: list = field(default_factory=list)     # for pictures made only when the question is asked: what each is made of, in words
 
     def fingerprint(self, model, effort):
         return self.fingerprints(model, effort)[0]
 
     def fingerprints(self, model, effort):
         """That of the question as it is asked now, then those of its earlier wordings."""
-        images = [sha256(p) for p in self.images]
+        images = self.made_of or [sha256(p) for p in self.images]
         return [digest([prompt, images, self.schema, model, effort]) for prompt in (self.prompt, *self.earlier)]
 
 

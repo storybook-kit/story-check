@@ -96,6 +96,12 @@ The finding `height` says that of two characters who share a floor line one is m
 
 Written when the picture is made, completed by the checks: series, story, edition, page, panel and version; date, time of day, season, weather and stage in the story world; who, where, facing, expression, clothes, wet or dry, props, what is behind; tool, model, prompt, references and sheets with their hashes, edits, rights; the rules checked, by whom, with what result; the picture it replaces and why. `story-check find` answers questions over all records: every picture with one door, one coat, or made from a sheet that has been replaced.
 
+## Fresh eyes
+
+The checkers below compare with the plan, and the plan is what blinds: whoever wrote it sees what is meant. `fresh` therefore carries no list of faults, no kinds and no marks. Its design is only what is shown and to whom: a picture alone, a figure large, a figure from all its pages, the whole book; two viewers each, one open question, no plan. A second kind of question, without pictures, lays the answers side by side and copies their sentences; the program refuses a sentence that was not said.
+
+There is deliberately no way to argue with it: no decline, no grade, no second try on the same picture. A remark ends when the picture has changed and new viewers do not make it. What two viewers want mended blocks the export when one of them saw the picture or the book whole: whoever sees a piece cut out finds faults in a classic as well; whether something must be mended is a line in the viewer's own list, which the program looks up there, never a judgement of whoever makes the book or lays the answers side by side. That two sentences mean the same fault is the judgement of the agent that lays them side by side. The rest is handed over with it. What no viewer can know (how the real animal behaves, how it sounds read aloud, how it prints) stands in every report.
+
 ## The checkers
 
 An agent that is told what to find tends to find it. So the agent with eyes never sees the state table: it reports what is in each picture, with boxes in pixels, and the program compares that report with the table and the bible.
@@ -113,9 +119,9 @@ An agent that is told what to find tends to find it. So the agent with eyes neve
 | `lettering` | the writing on the page, copied by an agent that does not know the script, against the script and the volume's lines | yes |
 | `rights` | privacy words, faces, signs and letters in the art; hands over to existing checks | partly |
 
-A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or a person has `seen` the repair, or it is `declined` with a reason and a name. The grade follows what a child who follows, counts or looks for somebody would ask, not what the book's notes allow. A report on a book ends with every finding that is open or declined, the reason, and who decided. `findings.json` keeps what people decided, so it belongs under version control; it carries a format number, and a story-check that does not know the format refuses the file.
+A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or a person has `seen` the repair, or it is `declined` with a reason and a name; what the `reader` stumbled over ends only with a changed picture and a new reading. The grade follows what a child who follows, counts or looks for somebody would ask, not what the book's notes allow. A report on a book ends with every finding that is open or declined, the reason, and who decided. `findings.json` keeps what people decided, so it belongs under version control; it carries a format number, and a story-check that does not know the format refuses the file. Format 2 came with fresh eyes and retired editions, so that an older story-check, whose gate knows neither, stops at anything written since.
 
-`story-check gate` refuses export while a BREAKS is open **or a page has not been looked at since it changed**. Each run stores the hashes of the pages, rules and sheets it used; only what changed is looked at again. Without `--eyes` nothing is spent; `story-check plan` lists the questions a run with `--eyes` would ask.
+`story-check gate` refuses export while a BREAKS is open **or a page has not been looked at since it changed**, by the checkers and by fresh eyes, or two fresh viewers want the same thing mended. Each run stores the hashes of the pages, rules and sheets it used; only what changed is looked at again. Without `--eyes` nothing is spent; `story-check plan` lists the questions a run with `--eyes` would ask.
 
 ## Orders, editions and releases
 
