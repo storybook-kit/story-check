@@ -9,7 +9,7 @@ from .bible import within
 from .eyes import Question
 from .findings import Finding, page_of
 from .schema import BOX, FLAG, NUMBER, TEXT, array, choice, obj
-from .state import moments, unbent
+from .state import moments, named_questions, unbent
 
 CHECKER = "picture"
 FACING = ("left", "right", "viewer", "away")
@@ -56,12 +56,14 @@ def _pairs(rows):
 
 
 def _asked(bible, rows):
-    """Closed questions of the bible's places and props and of the page's rows, by id."""
-    out = {}
-    for row in rows:
-        for q in bible.places.get(row.get("place"), {}).get("question", []) + row.get("question", []):
-            out[q["id"]] = q
-    return out
+    """Closed questions of the bible and of the page's rows, by id."""
+    return {q["id"]: q for row in rows for q in _questions(bible, row)}
+
+
+def _questions(bible, row):
+    own = bible.places.get(row.get("place"), {}).get("question", []) + row.get("question", [])
+    taken = {q["id"] for q in own}
+    return own + [q for q in named_questions(bible, row) if q["id"] not in taken]
 
 
 def question(bible, book, edition, page):
@@ -243,7 +245,7 @@ def _compare_setting(bible, row, seen, f):
             yield f(f"{a} / {b}", "order", f"the {b} is left of the {a}, and belongs right of it", "DISTRACTS", "It is another place, or the way back.",
                     "Flip the picture, or move one of them.", place)
     answers = {a["id"]: a["answer"] for a in seen.get("answers", [])}
-    for q in place.get("question", []) + row.get("question", []):
+    for q in _questions(bible, row):
         expect = q["expect"] if isinstance(q["expect"], list) else [q["expect"]]
         got = answers.get(q["id"], "not-seen")
         if got != "not-seen" and got not in expect:

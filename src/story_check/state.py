@@ -41,6 +41,17 @@ def moments(row):
     return out
 
 
+def named_questions(bible, row):
+    """The bible's questions a picture answers: those the row names, and those of the props it shows and of the parts of the place it, or somebody in it, is beside."""
+    names = list(_as_list(row.get("questions")))
+    for part in moments(row):
+        marks = {m["id"]: m for m in bible.places.get(part.get("place"), {}).get("landmark", [])}
+        spots = [part.get("beside"), *(now.get("beside") for now in part.get("who", {}).values())]
+        for entry in [bible.props.get(p, {}) for p in part.get("props", {})] + [marks.get(spot, {}) for spot in spots]:
+            names += _as_list(entry.get("questions"))
+    return [bible.questions[n] for n in dict.fromkeys(names) if n in bible.questions]
+
+
 def _references(bible, row, date):
     at = row["at"]
     for who in row.get("who", {}):
@@ -54,6 +65,10 @@ def _references(bible, row, date):
         elif date and not within(date, bible.props[prop]):
             yield Finding(CHECKER, at, prop, "out-of-time", f"{prop} is in the picture, and the bible has it only {_span(bible.props[prop])}; the story is on {date}", "DISTRACTS",
                           "It is there before it came, or after it was gone.", "Take it out, or correct its dates in the bible.", bible.rule_id(bible.props[prop]))
+    for name in _as_list(row.get("questions")):
+        if name not in bible.questions:
+            yield Finding(CHECKER, at, name, "unknown", f"{name} is not a question in the bible", "SMALL",
+                          repair="Add the question to the bible, or correct the name.")
     if row.get("place") and row["place"] not in bible.places:
         yield Finding(CHECKER, at, row["place"], "unknown", f"{row['place']} is not a place in the bible", "SMALL",
                       repair="Add the place to the bible, or correct the name.")
