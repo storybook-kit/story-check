@@ -90,6 +90,8 @@ words = "Still burning."
 
 A picture that shows several moments at once, such as one character three times on a spread, lists them in order as `[[picture.moment]]`.
 
+The finding `height` says that of two characters who share a floor line one is more than a tenth of the ruler too big or too small beside the other. The line is shared when their feet are within a twentieth of the taller one's height. A pair is left alone when one of them is cut off, is in a pose the bible has no size for, or comes out too small while standing: its head may be down.
+
 ## A record for every picture
 
 Written when the picture is made, completed by the checks: series, story, edition, page, panel and version; date, time of day, season, weather and stage in the story world; who, where, facing, expression, clothes, wet or dry, props, what is behind; tool, model, prompt, references and sheets with their hashes, edits, rights; the rules checked, by whom, with what result; the picture it replaces and why. `story-check find` answers questions over all records: every picture with one door, one coat, or made from a sheet that has been replaced.

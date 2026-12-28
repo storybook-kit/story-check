@@ -382,7 +382,7 @@ class Sizes(unittest.TestCase):
 class SideBySide(unittest.TestCase):
     """Two characters with their feet on one line are measured against each other."""
 
-    def found(self, nib, odd, stage="size = { rule = { id = \"NIB-SIZE\", source = \"owner\", date = 2026-01-06 } }", **row):
+    def found(self, nib, odd, stage="size = { rule = { id = \"NIB-SIZE\", source = \"owner\", date = 2026-01-06 } }", take=None, **row):
         root = copy_of(self, "drawn")
         people = root / "bible/characters.toml"
         text = people.read_text().replace('look = "a small hedgehog', f'height = 0.6\nsitting = 0.5\n{stage}\nlook = "a small hedgehog')
@@ -392,7 +392,7 @@ class SideBySide(unittest.TestCase):
         panel = {"panel": 1, "characters": [one("nib", *nib), one("odd", *odd)], "things": [], "others": [], "letters": []}
         page = book.Edition("e", Path("."), pages={"2": Path("x")}, pictures=[{"at": "2", "who": {"nib": {}, "odd": {}}, **row}])
         got = picture.check(bible.load(root), book.load(root, "long-candle"), page, {"2": {"panels": [panel]}})
-        return [(f.rule, f.wrong) for f in got if f.kind == "height"]
+        return [getattr(f, take) if take else (f.rule, f.wrong) for f in got if f.kind == "height"]
 
     def test_too_big_and_too_small(self):
         odd = [[200, 0, 300, 200]]
@@ -401,6 +401,10 @@ class SideBySide(unittest.TestCase):
         self.assertEqual(self.found([[0, 40, 80, 200]], odd), [("NIB-SIZE", "nib, sitting, measures 0.8 beside odd, sitting; the bible says 0.5")])
         self.assertEqual(self.found([[0, 40, 80, 200]], odd, stage="")[0][0], "NIB-SMALL")
         self.assertEqual(len(self.found([[0, 160, 80, 200]], odd)), 1)
+
+    def test_the_rule_gives_the_grade(self):
+        rule = 'size = { rule = { id = "NIB-SIZE", source = "owner", date = 2026-01-06, grade = "BREAKS" } }'
+        self.assertEqual(self.found([[0, 40, 80, 200]], [[200, 0, 300, 200]], stage=rule, take="grade"), ["BREAKS"])
 
     def test_only_what_can_be_compared(self):
         big, odd = [0, 40, 80, 200], [200, 0, 300, 200]

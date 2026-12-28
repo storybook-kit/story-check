@@ -169,8 +169,9 @@ def _side_by_side(bible, story, row, seen):
             if (a if size < small else b)["pose"] == "standing":
                 continue
             stage = _stage(bible, who, story) or bible.characters[who]
-            yield Finding(CHECKER, row["at"], f"{who} / {other}", "height", f"{who}, {a['pose']}, measures {size} beside {other}, {b['pose']}; the bible says {small}", "DISTRACTS",
-                          f"{who} has another age here.", f"Draw {who} at {small}, where {other} {b['pose']} is {tall}.", bible.rule_id(stage.get("size", {}), bible.rule_id(stage)))
+            rule = stage.get("size", {}).get("rule") or stage.get("rule") or {}
+            yield Finding(CHECKER, row["at"], f"{who} / {other}", "height", f"{who}, {a['pose']}, measures {size} beside {other}, {b['pose']}; the bible says {small}", rule.get("grade", "DISTRACTS"),
+                          f"{who} has another age here.", f"Draw {who} at {small}, where {other} {b['pose']} is {tall}.", rule.get("id", ""))
 
 
 def _differs(size, want):
