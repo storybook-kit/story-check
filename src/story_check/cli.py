@@ -206,19 +206,21 @@ def cmd_fresh(args):
     if args.eyes:
         failed = look.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True), args.at_once)
     due, remarks = look.due(), look.remarks()
-    several = [r for r in remarks or [] if len(r["said"]) > 1]
+    several = [r for r in remarks or [] if fresh.blocks(r)]
     if args.json:
         print(json.dumps({"due": [q.name for q in due], "remarks": remarks, "nobody_looked": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
     else:
         if remarks is None:
             print(f"{len(due)} questions are due" + ("." if args.eyes else "; --eyes asks them, and what follows from them."))
         else:
-            for title, some in (("SAID BY TWO OR MORE, each alone: this blocks", several), ("SAID BY ONE: goes along with the finished book", [r for r in remarks if len(r["said"]) == 1])):
+            for title, some in (("TWO OR MORE WANT IT MENDED, each alone, and one of them saw it whole: this blocks", several),
+                                ("NOT BLOCKING, but two said it, or one wants it mended: goes along with the finished book", [r for r in remarks if fresh.goes_along(r)])):
                 print(f"\n{title} ({len(some)})")
                 for r in some:
                     print(f"- {', '.join(r['pages']) or 'the book'}: {r['what']}")
                     for s in r["said"]:
-                        print(f"    who saw {s['saw']}: {s['words']}")
+                        print(("    must be mended, says who saw " if s["must"] else "    says who saw ") + f"{s['saw']}: {s['words']}")
+            print(f"\n{sum(not fresh.blocks(r) and not fresh.goes_along(r) for r in remarks)} more, each said by one who can live with it, are in --json.")
         print("\nNOBODY COULD HAVE SEEN")
         for text in look.unseen():
             print(f"- {text}")

@@ -40,7 +40,7 @@ Whoever knows the plan sees what is meant. A list of facts to tick off passes a 
 - each animal and person from all its pages, side by side;
 - the whole book, in order.
 
-Two viewers get each of these, and none hears of another, of the plan, of a doubt or of an earlier remark. Then their answers are laid side by side. What two or more said blocks the book. What one said goes along with the finished book, in that viewer's words. The report ends with what nobody could have seen. Every sentence in it is checked against what the viewer said.
+Two viewers get each of these, and none hears of another, of the plan, of a doubt or of an earlier remark. Then their answers are laid side by side. What two or more viewers want mended, each alone and in their own words, blocks the book, when at least one of them saw the picture or the book whole. What two said without wanting it mended, what only one wants mended, and what was seen only on a piece cut out goes along with the finished book, in the viewers' words. The report ends with what nobody could have seen. Every sentence in it is checked against what the viewer said.
 
 **Nobody can close, decline or grade what they said**, and there is no command that asks again about the same picture. Change the picture, and new viewers see it. The same holds for what the `reader` stumbles over.
 
@@ -50,11 +50,13 @@ story-check fresh --pictures p*.png --keep looks --dummy --eyes         # sketch
 story-check -s SERIES retire BOOK/EDITION --by NAME --reason "It is painted anew."
 ```
 
-Without `--eyes` it prints what is kept, and costs nothing. `--at-once 3` asks three viewers at a time. A book of 16 pictures with two figures raises about a hundred questions; a dummy raises three. `[edition] dummy = true` in state.toml marks an edition as a dummy. Cutting figures out needs Pillow: `pip install "story-check[fresh] @ git+https://github.com/storybook-kit/story-check"`. With `--json`: `due`, `remarks` (each with `pages`, `what` and `said`; `null` while something is due), `nobody_looked`, `failed` and `cost_usd`. Exit code 1 when two viewers said the same or something is still due.
+Without `--eyes` it prints what is kept, and costs nothing. `--at-once 3` asks three viewers at a time. A book of 16 pictures with two figures raises about a hundred questions; a dummy raises three. `[edition] dummy = true` in state.toml marks an edition as a dummy. Cutting figures out needs Pillow: `pip install "story-check[fresh] @ git+https://github.com/storybook-kit/story-check"`. With `--json`: `due`, `remarks` (each with `pages`, `what` and `said`; `null` while something is due), `nobody_looked`, `failed` and `cost_usd`. Exit code 1 when something blocks or is still due.
 
 How this came about: a finished picture book had passed every checker below. Its owner stopped at once at an arm that hung to the knee, at a figure cut in half, and at a tail that grew from a cat's side. On those pictures, and ten others, viewers who saw one picture found the arm and the half figure at once, whatever the wording of the question. The tail was found only when the cat was cut out large, and that the cat was painted in two manners only when it lay beside itself. The blind reader had reported the arm, and somebody who knew the plan had declined it.
 
 Viewers find something in every picture, so an empty list means that something went wrong. They are politer than a buyer.
+
+**The yardstick.** The same viewers saw three plates of *The Tale of Tom Kitten* (Beatrix Potter, 1907) and three new paintings. At least two of them agreed on 56 remarks about the classic and on 44 about the new ones, so agreement alone would stop a classic. Counting only what two want mended left 16 and 17. Counting only what somebody who saw the whole picture wants mended too left four about the classic, all of them that it is Beatrix Potter's, and eight about the new paintings, all of them plain faults such as a missing leg. The rules were found on these six pictures and have been tried on no others. Their price: the tail that grew from the cat's side was seen only on a piece cut out, so it would go along with the book and not block it. For the same reason a figure less than a third as large as the largest one in its picture is not shown large at all.
 
 `retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
 
@@ -78,7 +80,7 @@ These compare the pictures with the plan. They help whoever paints, and they can
 
 The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. `claude` runs in a temporary folder that holds copies of the pages it is asked about, and may read only there; your own command sets its own limits. An answer that does not have the asked shape is refused and not kept. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
 
-Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, a remark that two fresh viewers made, or a retired edition.
+Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, something that two fresh viewers want mended, or a retired edition.
 
 ### How well it sees
 

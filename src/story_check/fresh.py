@@ -3,6 +3,7 @@
 The other checkers ask whether what the plan wants is there. Whoever knows the plan sees what is meant, and a list of
 questions finds what its writer thought of. So nobody here is told a plan, a story, a doubt or an earlier remark.
 What matters is what they are shown: a picture alone, each figure large, each figure from all its pages, the whole book.
+Whoever sees a piece cut out finds more, also in a classic; so a piece alone never blocks.
 
 What they say cannot be declined, graded or marked as repaired. A changed picture gets new viewers, and only they can fall silent about it.
 """
@@ -15,10 +16,11 @@ from pathlib import Path
 
 from .book import sha256
 from .eyes import Eyes, Misshapen, Question
-from .schema import BOX, TEXT, array, obj
+from .schema import BOX, FLAG, TEXT, array, obj
 
 VIEWERS = 2         # for each thing shown; they never hear of each other
 SMALLEST = 60       # pixels: a figure smaller than this shows nothing more when it is cut out
+BESIDE = 1 / 3      # of the largest figure in its picture: a smaller one is not shown large, where any brush stroke looks like a fault
 
 ASK = {
     "alone": "This is a picture from a picture book for young children that is meant to be sold. What do you honestly think of it?",
@@ -39,7 +41,7 @@ GATHER = """Below is what several people said, each alone, about {about}. Each s
 
 List everything they found wrong, odd, weak or unpleasant, each thing once.{only} Praise is not a fault; everything else is in, however small, and you do not judge whether they are right. Leave out only advice about files, resolution and printing. Two people mean the same when they point at the same fault in the same place, also if they explain it differently or would mend it another way.
 
-`what`: the fault in a few plain words. `pages`: the names of the pictures it concerns, or none when it concerns the whole. `said`: for everybody who said it, their letter and one sentence of theirs, copied exactly, letter by letter.
+`what`: the fault in a few plain words. `pages`: the names of the pictures it concerns, or none when it concerns the whole. `said`: for everybody who said it, their letter and one sentence of theirs, copied exactly, letter by letter. `must`: true only when this person wants it mended before the book is painted, printed or sold: they say so, also in the heading it stands under, or they would not buy it as it is because of this. What they call a smaller point, a wish, a matter of taste or something to check is false.
 
 """
 
@@ -59,6 +61,21 @@ class View:
 
 def _plain(text):
     return re.sub(r"[\s*_`\"“”]+", " ", text).strip().lower().replace("’", "'")
+
+
+def _longest(box):
+    return max(box[2] - box[0], box[3] - box[1])
+
+
+def blocks(remark):
+    """Whether two or more viewers want it mended, each alone, and at least one of them saw the picture or the book whole."""
+    want = [s for s in remark["said"] if s["must"]]
+    return len(want) > 1 and any(s["whole"] for s in want)
+
+
+def goes_along(remark):
+    """Whether it is told with the finished book: two said it, or one wants it mended, or it was seen only on a piece cut out."""
+    return not blocks(remark) and (len(remark["said"]) > 1 or any(s["must"] for s in remark["said"]))
 
 
 def letter(i):
@@ -115,9 +132,12 @@ class Fresh:
         """Everything that is shown to somebody."""
         pages = list(self.pages)
         out = [View("alone", f"alone-{p}", [path], [p]) for p, path in self.pages.items()] if not self.dummy else []
+        largest = {}
+        for p, _, box in (c for cuts in self._cuts().values() for c in cuts):
+            largest[p] = max(largest.get(p, 0), _longest(box))
         for name, cuts in self._cuts().items():
             slug = re.sub(r"\W+", "-", name)
-            out += [View("large", f"large-{path.stem}", [path], [p], [box]) for p, path, box in cuts]
+            out += [View("large", f"large-{path.stem}", [path], [p], [box]) for p, path, box in cuts if _longest(box) >= BESIDE * largest[p]]
             if len(cuts) > 1:
                 out.append(View("sheet", f"sheet-{slug}", [path for _, path, _ in cuts], [p for p, *_ in cuts], [box for *_, box in cuts]))
         if self.dummy or (self.book and len(pages) > 1):
@@ -153,7 +173,7 @@ class Fresh:
                 only = (" Leave out what only those say who saw the whole book; it is gathered elsewhere. But when one of them means the same as somebody who saw "
                         "the picture, name them too.") if far else ""
                 groups.append((p, f"picture {p}, number {names.index(p) + 1} of {len(names)} in a children's book, and only about that one", only, near + far, [p]))
-        schema = obj(remarks=array(obj(what=TEXT, pages=array(TEXT), said=array(obj(who=TEXT, words=TEXT)))))
+        schema = obj(remarks=array(obj(what=TEXT, pages=array(TEXT), said=array(obj(who=TEXT, words=TEXT, must=FLAG)))))
         for name, about, only, answers, pages in groups:
             who = {letter(i): s for i, s in enumerate(answers)}
             told = "\n\n".join(f"<{k} saw=\"{self._saw(v)}\">\n{a['says']}\n</{k}>" for k, (v, a) in who.items())
@@ -195,16 +215,16 @@ class Fresh:
         return failed + [f"{q.name}: no usable answer" for q in self.due()]
 
     def remarks(self):
-        """[{pages, what, said: [{who, saw, words}]}], what most people said first; None while something is due."""
+        """[{pages, what, said: [{who, whole, saw, words, must}]}], what most people want mended first; None while something is due."""
         if self.due():
             return None
         out = []
         for q, who in self._gatherings():
             for r in self._remarks(q, who):
-                said = {s["who"]: s["words"] for s in r["said"]}
+                said = {s["who"]: s for s in r["said"]}
                 out.append({"pages": [p for p in self.pages if p in r["pages"]] if len(q.pages) > 1 else q.pages, "what": r["what"],
-                            "said": [{"who": w, "saw": self._saw(who[w][0]), "words": t} for w, t in said.items()]})
-        return sorted(out, key=lambda r: -len(r["said"]))
+                            "said": [{"who": w, "whole": who[w][0].kind not in ("large", "sheet"), "saw": self._saw(who[w][0]), "words": s["words"], "must": s["must"]} for w, s in said.items()]})
+        return sorted(out, key=lambda r: (-sum(s["must"] for s in r["said"]), -len(r["said"])))
 
     def unseen(self):
         """What nobody could have seen here, said as loudly as a fault."""
@@ -231,4 +251,4 @@ def closed_because(edition):
     fresh = of_edition(edition)
     if due := fresh.due():
         return [f"fresh eyes have not seen it since the last change: {len(due)} questions are due (story-check fresh)"]
-    return [f"{len(r['said'])} viewers said it, each alone: {', '.join(r['pages']) or 'the book'}: {r['what']}" for r in fresh.remarks() if len(r["said"]) > 1]
+    return [f"{sum(s['must'] for s in r['said'])} viewers say, each alone, that it must be mended: {', '.join(r['pages']) or 'the book'}: {r['what']}" for r in fresh.remarks() if blocks(r)]

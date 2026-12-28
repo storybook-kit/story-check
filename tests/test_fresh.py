@@ -51,16 +51,23 @@ class Fresh(unittest.TestCase):
         page.write_bytes(page.read_bytes() + b"changed")
         self.assertIn("fresh eyes have not seen it", cli("-s", self.root, "gate", GOOD)[1])
 
-    def test_what_two_said_blocks_and_what_one_said_does_not(self):
-        two = {"what": "The arm is too long.", "pages": [], "said": [{"who": w, "words": "The arm is far too long."} for w in "AB"]}
-        one = {"what": "It is likable.", "pages": [], "said": [{"who": "A", "words": "I like it."}]}
-        f = self.said(one, two)
-        self.assertEqual([(r["pages"], r["what"], len(r["said"])) for r in f.remarks()], [(["1"], two["what"], 2), (["1"], one["what"], 1)])
+    def test_only_what_two_viewers_want_mended_blocks(self):
+        two = {"what": "The arm is too long.", "pages": [], "said": [{"who": w, "words": "The arm is far too long.", "must": True} for w in "AB"]}
+        agreed = {"what": "It is likable too.", "pages": [], "said": [{"who": w, "words": "I like it.", "must": w == "A"} for w in "AB"]}
+        one = {"what": "It is likable.", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": False}]}
+        f = self.said(one, agreed, two)
+        self.assertEqual([(r["pages"], r["what"], len(r["said"])) for r in f.remarks()], [(["1"], two["what"], 2), (["1"], agreed["what"], 2), (["1"], one["what"], 1)])
+        self.assertEqual([(fresh.blocks(r), fresh.goes_along(r)) for r in f.remarks()], [(True, False), (False, True), (False, False)])
         with mock.patch.object(fresh, "of_edition", return_value=f):
-            self.assertEqual(fresh.closed_because(self.edition), ["2 viewers said it, each alone: 1: The arm is too long."])
+            self.assertEqual(fresh.closed_because(self.edition), ["2 viewers say, each alone, that it must be mended: 1: The arm is too long."])
+
+    def test_what_only_a_piece_cut_out_shows_does_not_block(self):
+        near, whole = {"must": True, "whole": False}, {"must": True, "whole": True}
+        for said, stops in (([near, near], False), ([near, whole], True), ([whole], False), ([near, {"must": False, "whole": True}], False)):
+            self.assertEqual((fresh.blocks({"said": said}), fresh.goes_along({"said": said})), (stops, not stops))
 
     def test_one_viewer_named_twice_is_one_viewer(self):
-        f = self.said({"what": "x", "pages": [], "said": [{"who": "A", "words": "I like it."}, {"who": "A", "words": "far too long"}]})
+        f = self.said({"what": "x", "pages": [], "said": [{"who": "A", "words": "I like it.", "must": True}, {"who": "A", "words": "far too long", "must": True}]})
         self.assertEqual(len(f.remarks()[0]["said"]), 1)
 
     def test_a_sentence_nobody_said_is_no_answer(self):
@@ -95,7 +102,7 @@ class Fresh(unittest.TestCase):
             w, h = im.size
         answers = json.loads((FIXTURES / "fresh.json").read_text())
         answers["figures"]["figures"] = [{"picture": n, "name": "Hedgehog", "box": [0, 0, w // 2, h // 2]} for n in (1, 2)] + [
-            {"picture": 1, "name": "fly", "box": [5, 5, 9, 9]}, {"picture": 9, "name": "ghost", "box": [0, 0, w, h]}]
+            {"picture": 1, "name": "fly", "box": [5, 5, 9, 9]}, {"picture": 1, "name": "owl far off", "box": [0, 0, w // 7, h // 7]}, {"picture": 9, "name": "ghost", "box": [0, 0, w, h]}]
         (self.root / "answers.json").write_text(json.dumps(answers))
         with agent(self.root / "answers.json"):
             code, out, _ = cli("-s", self.root, "--json", "fresh", GOOD, "--eyes")

@@ -197,7 +197,8 @@ def add_copy(book, rec, *, at, date, holds="all", note=""):
     _check_places(book, [at])
     entry = {"format": FORMAT, "at": at, "holds": holds, "note": note, "date": str(_date(date))}
     # named after what it says, so that two computers that add a place each never take the same name; by the first format, so that names stay
-    name = f"{entry['date']}-{hashlib.sha256(json.dumps({**entry, "format": 1}, sort_keys=True).encode()).hexdigest()[:10]}"
+    said = json.dumps({**entry, "format": 1}, sort_keys=True)
+    name = f"{entry['date']}-{hashlib.sha256(said.encode()).hexdigest()[:10]}"
     _write_new(_copies_folder(book, rec) / f"{name}.json", entry, f"the copy at {at}")
     return copies(book, rec)
 
