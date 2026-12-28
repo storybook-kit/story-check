@@ -54,6 +54,7 @@ The report ends with what nobody could have seen. Every sentence in it is checke
 ```sh
 story-check fresh --pictures 1.png 2.png --keep looks --eyes            # loose pictures; with --book also as a whole
 story-check fresh --pictures p*.png --keep looks --dummy --eyes         # sketches with the real words, before anything is painted
+story-check fresh --pictures 10.png 11.png 12.png --keep looks --book --shown "They are three pages in a row; the rest of the book is not here." --eyes
 story-check -s SERIES retire BOOK/EDITION --by NAME --reason "It is painted anew."
 ```
 
@@ -64,6 +65,8 @@ How this came about: a finished picture book had passed every checker below. Its
 Viewers find something in every picture, so an empty list means that something went wrong. They are politer than a buyer.
 
 **The yardstick.** First, everything that two viewers said was to block. They agreed on 56 remarks about three plates of *The Tale of Tom Kitten* (Beatrix Potter, 1907), so that rule would have stopped a classic. The rule above was then tried with new viewers on the same three plates and on six pictures that an owner had rejected. Nothing blocks the classic, and eleven things block the six pictures, the arm to the knee first of all. Not everything was found: this time nobody named the tail. So a single fault in the drawing of a body can slip through, and every report says so: somebody has to look at every page at full size. The rule was made while looking at these pictures and has been tried on few others. A figure less than a third as large as the largest one in its picture is not shown large, because there any brush stroke looks like a fault.
+
+**What a second round shows.** Each changed version goes to two new viewers who hear nothing of the first ones. One comic's dummy had seven things that both readers wanted mended, its next version four, and none of the seven came up again. A picture book's dummy went from eight to five, and one of the eight was left. So count two things from round to round: how many there are, and how many old ones are left. Painted anew as a whole, a page can lose what was right: on three pages in a row the furniture was mended, and the cat became another cat. Look at such a sequence yourself before you ask viewers.
 
 `retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
 
