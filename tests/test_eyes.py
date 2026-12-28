@@ -379,6 +379,43 @@ class Sizes(unittest.TestCase):
         self.assertEqual(picture.measured(self.bible, self.seen(whole=False)), {})
 
 
+class SideBySide(unittest.TestCase):
+    """Two characters with their feet on one line are measured against each other."""
+
+    def found(self, nib, odd, stage="size = { rule = { id = \"NIB-SIZE\", source = \"owner\", date = 2026-01-06 } }", take=None, **row):
+        root = copy_of(self, "drawn")
+        people = root / "bible/characters.toml"
+        text = people.read_text().replace('look = "a small hedgehog', f'height = 0.6\nsitting = 0.5\n{stage}\nlook = "a small hedgehog')
+        people.write_text(text + "sitting = 1.0\n")
+        def one(who, box, pose="sitting", whole=True):
+            return {"who": who, "box": box, "whole": whole, "facing": "left", "pose": pose, "wet": False, "holds": []}
+        panel = {"panel": 1, "characters": [one("nib", *nib), one("odd", *odd)], "things": [], "others": [], "letters": []}
+        page = book.Edition("e", Path("."), pages={"2": Path("x")}, pictures=[{"at": "2", "who": {"nib": {}, "odd": {}}, **row}])
+        got = picture.check(bible.load(root), book.load(root, "long-candle"), page, {"2": {"panels": [panel]}})
+        return [getattr(f, take) if take else (f.rule, f.wrong) for f in got if f.kind == "height"]
+
+    def test_too_big_and_too_small(self):
+        odd = [[200, 0, 300, 200]]
+        self.assertEqual(self.found([[0, 100, 80, 200]], odd), [])
+        self.assertEqual(self.found([[0, 82, 80, 200]], odd), [])       # a box drawn by eye is not exact
+        self.assertEqual(self.found([[0, 40, 80, 200]], odd), [("NIB-SIZE", "nib, sitting, measures 0.8 beside odd, sitting; the bible says 0.5")])
+        self.assertEqual(self.found([[0, 40, 80, 200]], odd, stage="")[0][0], "NIB-SMALL")
+        self.assertEqual(len(self.found([[0, 160, 80, 200]], odd)), 1)
+
+    def test_the_rule_gives_the_grade(self):
+        rule = 'size = { rule = { id = "NIB-SIZE", source = "owner", date = 2026-01-06, grade = "BREAKS" } }'
+        self.assertEqual(self.found([[0, 40, 80, 200]], [[200, 0, 300, 200]], stage=rule, take="grade"), ["BREAKS"])
+
+    def test_only_what_can_be_compared(self):
+        big, odd = [0, 40, 80, 200], [200, 0, 300, 200]
+        self.assertEqual(self.found([[0, 80, 80, 240]], [odd]), [])         # nearer to us
+        self.assertEqual(self.found([big, "sitting", False], [odd]), [])
+        self.assertEqual(self.found([big, "running"], [odd]), [])
+        self.assertEqual(self.found([[0, 140, 80, 200], "standing"], [odd]), [])    # its head may be down
+        self.assertEqual(self.found([big], [odd, "standing"]), [])          # the bible has no standing size for odd
+        self.assertEqual(self.found([big], [odd], aside=True), [])
+
+
 class Words(unittest.TestCase):
     def test_only_what_a_listener_hears_is_counted(self):
         text = "# Title\n_A kind_\n\n### 01\nNib sat down.\n\n**Art direction**\nA long note\nover two lines.\n\nHe slept."

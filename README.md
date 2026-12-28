@@ -64,7 +64,7 @@ Measured sizes are read from boxes drawn by eye, good to about a quarter. They a
 | File | Holds |
 |---|---|
 | `bible/series.toml` | the name, and whether volumes go by story time, by release or not at all; `[[volumes.print]]` says what every book of a volume prints: `page`, `text` with `{number}` and `{title}`, and `kind` when it holds for one kind of edition |
-| `bible/characters.toml` | each character's stages, with dates, height and look |
+| `bible/characters.toml` | each character's stages, with dates, look, and size against one ruler: `height` standing and `sitting`; two who share a floor line, standing or sitting, are measured against each other |
 | `bible/places.toml` | what lies left and right of what, where a place leads, its parts with color and count, questions to ask of every picture of that place |
 | `bible/props.toml` | whether a thing may grow or shrink, its size at each station, its states |
 | `bible/questions.toml` | questions with their options and the expected answers, each written once and asked only where a picture's row, a prop or a part of a place names it: `questions = ["ID"]` |
