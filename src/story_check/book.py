@@ -7,6 +7,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .bible import questions_mixed_up
+
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
 
@@ -92,6 +94,8 @@ def load_edition(folder):
         if at in seen:
             raise BookError(f"{folder}/state.toml: {at} appears twice")
         seen.add(at)
+        if wrong := questions_mixed_up(row):
+            raise BookError(f"{folder}/state.toml: {at}: {wrong}")
         # what no picture of the edition may show, unless the row lists it or says otherwise
         row.setdefault("absent", [a for a in info.get("absent", []) if a not in row.get("props", {}) and a not in row.get("who", {})])
     pages = {}

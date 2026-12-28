@@ -151,6 +151,19 @@ def _check_span(entry, where, problems):
     return True
 
 
+def questions_mixed_up(entry):
+    """What is wrong when `question`, which holds whole questions, and `questions`, which names the bible's, are taken for each other."""
+    if not all(isinstance(q, dict) for q in _listed(entry.get("question", []))):
+        return "question holds whole questions; to name one of questions.toml, write questions = [\"ID\"]"
+    if not all(isinstance(q, str) for q in _listed(entry.get("questions", []))):
+        return "questions names questions of questions.toml by id; a whole question stands in question"
+    return ""
+
+
+def _listed(value):
+    return value if isinstance(value, list) else [value]
+
+
 def _check_questions(b, problems):
     for q in b.questions.values():
         where = f"question {q['id']}"
@@ -161,11 +174,11 @@ def _check_questions(b, problems):
         problems += [f"{where}: expects {e!r}, which is not one of its options" for e in expect if e not in q["options"]]
     parts = [(f"place {p['id']}: {m.get('id')}", m) for p in b.places.values() for m in p.get("landmark", [])]
     for where, entry in [(f"prop {p['id']}", p) for p in b.props.values()] + parts:
-        names = entry.get("questions", [])
-        if not isinstance(names, list):
-            problems.append(f"{where}: questions is not a list of ids")
+        if wrong := questions_mixed_up(entry):
+            problems.append(f"{where}: {wrong}")
             continue
-        problems += [f"{where}: asks {name}, which is not a question" for name in names if name not in b.questions]
+        problems += [f"{where}: asks {name}, which is not a question" for name in _listed(entry.get("questions", [])) if name not in b.questions]
+    problems += [f"place {p['id']}: {wrong}" for p in b.places.values() if (wrong := questions_mixed_up(p))]
 
 
 def _cross_check(b, problems):

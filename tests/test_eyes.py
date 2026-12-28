@@ -293,8 +293,18 @@ class NamedQuestions(unittest.TestCase):
         self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestions = "way-round"')
         self.assertEqual(self.asked(), ["2"])
         self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nquestions = "way-round"')
-        with self.assertRaisesRegex(bible.BibleError, "prop candle: questions is not a list of ids"):
+        self.assertEqual(self.asked(), ["1", "2", "3", "4", "5"])
+
+    def test_question_and_questions_are_not_taken_for_each_other(self):
+        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nquestions = [{ id = "way-round" }]')
+        self.change("bible/places.toml", 'one_way = true', 'one_way = true\nquestion = ["way-round"]')
+        with self.assertRaises(bible.BibleError) as e:
             bible.load(self.root)
+        self.assertEqual([p.split(";")[0] for p in e.exception.problems],
+                         ["prop candle: questions names questions of questions.toml by id", "place way-home: question holds whole questions"])
+        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestion = ["way-round"]')
+        with self.assertRaisesRegex(book.BookError, "2: question holds whole questions; to name one"):
+            book.load(self.root, "long-candle")
 
     def test_wrong_names_are_told(self):
         self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestions = ["way-around"]')

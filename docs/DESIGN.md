@@ -57,6 +57,7 @@ count = { stairs = 3 }
 rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05 }
 
 # questions.toml: each is written once, and asked where `questions = ["way-round"]` stands: in a picture's row for that picture,
+# (`question`, without the s, holds a whole question instead of names, for one row or for every picture of a place),
 # in a `[[prop]]` for every picture that shows it, in a `[[place.landmark]]` for every picture that is, or has somebody, beside it
 [[question]]
 id = "way-round"
