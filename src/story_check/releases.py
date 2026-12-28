@@ -88,19 +88,20 @@ def differences(old, new):
     """Pages that were changed, added and removed from one release (or page list) to another.
 
     `text`: the story's text changed. `words`: the pictures whose balloons, captions and sounds changed, or None when that
-    is not known, because one of the two has no words in its table or was recorded before they were kept.
+    is not known, because one of the two was recorded before they were kept.
     """
     said, says = old.get("words"), new.get("words")
     a, b = old["pages"], new["pages"]
     return {"changed": [p for p in b if p in a and a[p]["sha256"] != b[p]["sha256"]], "added": [p for p in b if p not in a],
             "removed": [p for p in a if p not in b], "text": old.get("text_sha256") != new.get("text_sha256"),
-            "words": sorted((at for at in {*said, *says} if said.get(at) != says.get(at)), key=place_key) if said and says else None}
+            "words": sorted((at for at in {*said, *says} if said.get(at) != says.get(at)), key=place_key) if None not in (said, says) else None}
 
 
 def words_note(diff):
     if diff["words"] is None:
         return "whether the words in the pictures changed is not known"
-    return f"the words in the pictures changed in {', '.join(diff['words'])}" if diff["words"] else "the words in the pictures are the same"
+    # the tables are what is compared: a table may leave out words that are on a page
+    return f"the words in the pictures changed in {', '.join(diff['words'])}" if diff["words"] else "the words the state tables give are the same"
 
 
 def _isbn(value):

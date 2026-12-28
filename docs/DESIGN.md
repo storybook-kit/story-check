@@ -46,7 +46,7 @@ id = "candle"
 measure = "height against Nib standing"
 size = "only-shrinks"
 size_at = { bridge = 0.5, stairs = 0.35 }   # a size for each station of the way
-from = 2001-06-01             # and `until`: earlier books are never asked about it, so adding it does not make their pages due again
+from = 2001-06-01             # and `until`: earlier books are not asked about it, so their pages stay done; a table that shows it all the same gets the finding `out-of-time`
 rule = { id = "CANDLE-SHRINKS", source = "script", date = 2026-01-05 }
 
 # places.toml

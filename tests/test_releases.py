@@ -46,6 +46,12 @@ class Releases(unittest.TestCase):
         old = {k: v for k, v in first.items() if k != "words"}
         self.assertIn("not known", releases.words_note(releases.differences(old, releases.draft(b, e))))
 
+    def test_words_that_come_and_go_and_none_at_all(self):
+        def words(old, new):
+            return releases.differences({"pages": {}, "words": old}, {"pages": {}, "words": new})["words"]
+        said = {"2": ["Nib sat."], "10": ["He slept."]}
+        self.assertEqual((words(said, {}), words({}, said), words({}, {})), (["2", "10"], ["2", "10"], []))
+
     def test_refusals(self):
         with self.assertRaisesRegex(releases.ReleaseError, "gate is closed"):
             self.record(gate=["open: 4.2"])

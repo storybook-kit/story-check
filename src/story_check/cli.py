@@ -379,7 +379,7 @@ def _release_parsers(parent):
     c.add_argument("--out", type=Path, required=True, help="the HTML page to write")
     add("list", cmd_release_list, "every release and preview of a product", "BOOK/PRODUCT")
     add("check", cmd_release_check, "exit 0 when every release and preview can still be made again exactly and names a copy outside this computer", "BOOK/PRODUCT")
-    m = add("compare", cmd_release_compare, "the pages that differ between two releases", "BOOK/PRODUCT")
+    m = add("compare", cmd_release_compare, "the pages, and the words in the pictures, that differ between two releases", "BOOK/PRODUCT")
     m.add_argument("--old", type=int, required=True)
     m.add_argument("--new", type=int, required=True)
     a = add("access", cmd_release_access, "which releases the buyer of one may open", "BOOK/PRODUCT")
