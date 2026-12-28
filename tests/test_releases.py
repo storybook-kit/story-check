@@ -226,6 +226,45 @@ class Releases(unittest.TestCase):
             store.write_json(path, {"a": 2}, new=True)
         self.assertEqual((json.loads(path.read_text()), list(self.root.glob(".*.tmp"))), ({"a": 1}, []))
 
+    def test_a_history_to_read(self):
+        story = self.root / "books/long-candle/story.md"
+        self.assertEqual(cli("-s", self.root, "release", "history", "long-candle")[0], 2)
+        releases.preview(*self.edition("faulty"), date="2026-01-10", seen_by="Ann", public_note="The proof.", reason="To see it on paper.", files=[story])
+        self.record(copies=["the blue disk"], outside_number="B-7")
+        code, out, err = cli("-s", self.root, "release", "history", "long-candle")
+        self.assertEqual(code, 0, err)
+        self.assertLess(out.index("First edition (release 1)"), out.index("Not yet for sale: preview 1"))
+        for line in ("- **Pages:** changed: 1, 2, 3, 4, 5", "- **Kept at:** the blue disk (all, 2026-01-10)", "- **Number outside:** B-7", "- **Seen by:** Ann",
+                     "- **NOT FINISHED:** no copy of the pages and files outside the computer is written down", "nothing to compare with"):
+            self.assertEqual(out.count(line), 1, line)
+        page = self.root / "HISTORY.md"
+        self.assertEqual(cli("-s", self.root, "release", "history", "long-candle/storybook", "--out", page)[:2], (0, f"{page} is written.\n"))
+        self.assertEqual(page.read_text(), out)
+        self.assertEqual(cli("-s", self.root, "release", "history", "long-candle/comic")[0], 2)
+        self.assertEqual(json.loads(cli("-s", self.root, "--json", "release", "history", "long-candle")[1])["products"]["storybook"][0]["kind"], "first")
+
+    def test_a_shops_own_record_names_the_same_files(self):
+        story, candle = self.root / "books/long-candle/story.md", self.root / "books/long-candle/good/2.png"
+        releases.preview(*self.edition(), date="2026-01-02", seen_by="Ann", public_note="x", reason="y", files=[story])
+        self.record(files=[story, candle])
+
+        def shop(name, *files):
+            path = self.root / name
+            path.write_text(json.dumps({"state": "live", "files": [{"sha256": book.sha256(f)} for f in files]}))
+            return path
+
+        def agree(*paths):
+            code, out, err = cli("-s", self.root, "release", "agree", "long-candle/storybook", *paths)
+            return code, out + err
+        old, new, other = shop("1.json", story), shop("2.json", candle, story), shop("3.json", candle)
+        self.assertEqual(agree(old, new), (0, "The same files as First edition (release 1).\n"))
+        self.assertIn("older one here (Not yet for sale: preview 1)", agree(old)[1])
+        code, said = agree(new, other)
+        self.assertEqual((code, "3.json: no release or preview here has exactly these files" in said), (1, True))
+        for text in ("no json", "[]", '{"files": []}', '{"files": [{"sha256": "abc"}]}'):
+            other.write_text(text)
+            self.assertEqual(agree(other)[0], 2, text)
+
 
 class Records(unittest.TestCase):
     def setUp(self):
