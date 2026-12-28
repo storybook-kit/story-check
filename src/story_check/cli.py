@@ -81,7 +81,9 @@ def _reviews(b, args, targets):
         book = books.load(args.series, book_id)
         if only and only not in book.editions:
             raise books.BookError(f"{book_id} has no edition {only}")
-        chosen = [name for name in ([only] if only else book.editions) if not book.editions[name].retired]
+        if only and book.editions[only].retired:
+            raise books.BookError(f"{book_id}/{only} is retired: {book.editions[only].retired['reason']}")
+        chosen = [only] if only else [name for name in book.editions if not book.editions[name].retired]
         yield book, only, [Review(b, book, book.editions[name], args.checker or SEEING, args.page) for name in chosen]
 
 
@@ -115,6 +117,8 @@ def cmd_run(args):
             left += _records(book, edition, ledger.left())
             if edition and review.edition.pages:
                 blind += [f"{name}: {text}" for text in review.nobody_looked()]
+        if not only:
+            blind += [f"{book.id}/{name}: it is retired" for name, edition in book.editions.items() if edition.retired]
         if only:
             # a finished book carries its text too: what was last found in it belongs on the same list
             left += _records(book, "", Ledger(book.folder / "findings.json").left())
@@ -181,8 +185,10 @@ def _closed(b, book, edition):
 
 def cmd_fresh(args):
     """Show pictures to people who know nothing, and print what they said in their own words."""
-    if bool(args.target) == bool(args.pictures) or (args.pictures and not args.keep) or args.at_once < 1:
+    if bool(args.target) == bool(args.pictures) or bool(args.pictures) != bool(args.keep) or args.at_once < 1:
         raise ValueError("name BOOK/EDITION, or --pictures with --keep FOLDER; --at-once is 1 or more")
+    if args.target and (args.book or args.dummy):
+        raise ValueError("--book and --dummy go with --pictures; an edition says `dummy = true` in its state.toml")
     if args.target:
         _, _, edition = _one(args)
         if edition.retired:
@@ -202,7 +208,7 @@ def cmd_fresh(args):
     due, remarks = look.due(), look.remarks()
     several = [r for r in remarks or [] if len(r["said"]) > 1]
     if args.json:
-        print(json.dumps({"due": [q.name for q in due], "remarks": remarks, "unseen": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
+        print(json.dumps({"due": [q.name for q in due], "remarks": remarks, "nobody_looked": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
     else:
         if remarks is None:
             print(f"{len(due)} questions are due" + ("." if args.eyes else "; --eyes asks them, and what follows from them."))
@@ -220,17 +226,17 @@ def cmd_fresh(args):
             print(f"\nThis run's questions cost ${look.eyes.spent:.2f} at list price.")
     for text in failed:
         print(f"story-check: no usable answer: {text}", file=sys.stderr)
-    return 2 if failed else 1 if several else 0
+    return 2 if failed else 1 if several or due else 0
 
 
 def cmd_retire(args):
     _, _, edition = _one(args)
-    if edition.retired:
+    if edition.retired and Ledger(edition.folder / "findings.json").with_status(DECLINED) == []:
         raise ValueError(f"{args.target} is retired already: {edition.retired['reason']}")
+    edition.retire(args.by, args.reason)        # first: it refuses empty words, and what follows can be done again
     ledger = Ledger(edition.folder / "findings.json")
     n = ledger.withdraw()
     ledger.save()
-    edition.retire(args.by, args.reason)
     print(f"{args.target} is retired: {args.reason} {n} findings that had been declined are open again; nothing was deleted.")
     return 0
 
@@ -572,13 +578,13 @@ def parser():
     h = sub.add_parser("fresh", help="what people who know nothing think of the pictures, in their own words; without --eyes it costs nothing")
     h.add_argument("target", nargs="?", metavar="BOOK/EDITION")
     h.add_argument("--pictures", nargs="+", type=Path, help="loose pictures instead of an edition")
-    h.add_argument("--book", action="store_true", help="with --pictures: they are all the pages of a book, in order")
+    h.add_argument("--book", action="store_true", help="with --pictures: they are all the pages of a book, in order, and are also read as a whole")
     h.add_argument("--keep", type=Path, help="with --pictures: the folder that keeps the answers")
-    h.add_argument("--dummy", action="store_true", help="with --pictures: all the pages of a book, in order, as sketches with the real words, made before anything is painted")
+    h.add_argument("--dummy", action="store_true", help="with --pictures, in place of --book: all the pages of a book, in order, as sketches with the real words, made before anything is painted")
     h.add_argument("--eyes", action="store_true", help="ask whatever is due; costs money or usage")
     h.add_argument("--at-once", type=int, default=1, help="how many are asked at the same time (default: 1)")
     h.set_defaults(run=cmd_fresh)
-    t = sub.add_parser("retire", help="mark an edition that is replaced: it is kept for learning, checked no more, and may never be exported")
+    t = sub.add_parser("retire", help="mark an edition that is replaced: what had been declined is open again, it is checked no more, and it may never be exported; to take it back, delete retired.json")
     t.add_argument("target", metavar="BOOK/EDITION")
     t.add_argument("--by", required=True)
     t.add_argument("--reason", required=True)

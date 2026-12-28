@@ -27,7 +27,7 @@ BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3
     repair: Draw candle at 0.4 or smaller.
 ```
 
-`run` ends with what nobody looked at: a page without a picture, a figure or place the bible names no approved picture of.
+`run` ends with what nobody looked at: a page without a picture, a figure or place the bible names no approved picture of, a retired edition (`nobody_looked` in the JSON).
 
 Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exits 0 when nothing is open yet and pages are still to be looked at; it says how many (`due` in the JSON). Only `gate` answers whether a book is safe to export. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent, and `fresh` needs Pillow to cut figures out.
 
@@ -50,13 +50,13 @@ story-check fresh --pictures p*.png --keep looks --dummy --eyes         # sketch
 story-check -s SERIES retire BOOK/EDITION --by NAME --reason "It is painted anew."
 ```
 
-Without `--eyes` it prints what is kept, and costs nothing. `--at-once 3` asks three viewers at a time. A book of 16 pictures with two figures raises about a hundred questions; a dummy raises three. `[edition] dummy = true` in state.toml marks an edition as a dummy. Cutting figures out needs Pillow: `pip install "story-check[fresh] @ git+https://github.com/storybook-kit/story-check"`. With `--json`: `due`, `remarks` (each with `pages`, `what` and `said`), `unseen`, `failed` and `cost_usd`; exit code 1 when two viewers said the same.
+Without `--eyes` it prints what is kept, and costs nothing. `--at-once 3` asks three viewers at a time. A book of 16 pictures with two figures raises about a hundred questions; a dummy raises three. `[edition] dummy = true` in state.toml marks an edition as a dummy. Cutting figures out needs Pillow: `pip install "story-check[fresh] @ git+https://github.com/storybook-kit/story-check"`. With `--json`: `due`, `remarks` (each with `pages`, `what` and `said`; `null` while something is due), `nobody_looked`, `failed` and `cost_usd`. Exit code 1 when two viewers said the same or something is still due.
 
 How this came about: a finished picture book had passed every checker below. Its owner stopped at once at an arm that hung to the knee, at a figure cut in half, and at a tail that grew from a cat's side. On those pictures, and ten others, viewers who saw one picture found the arm and the half figure at once, whatever the wording of the question. The tail was found only when the cat was cut out large, and that the cat was painted in two manners only when it lay beside itself. The blind reader had reported the arm, and somebody who knew the plan had declined it.
 
 Viewers find something in every picture, so an empty list means that something went wrong. They are politer than a buyer.
 
-`retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported.
+`retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
 
 ## The checkers
 
@@ -78,7 +78,7 @@ These compare the pictures with the plan. They help whoever paints, and they can
 
 The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. `claude` runs in a temporary folder that holds copies of the pages it is asked about, and may read only there; your own command sets its own limits. An answer that does not have the asked shape is refused and not kept. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
 
-Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY.
+Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, a remark that two fresh viewers made, or a retired edition.
 
 ### How well it sees
 

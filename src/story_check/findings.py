@@ -78,11 +78,11 @@ class Ledger:
             rec = {"key": f.key, **asdict(f), "status": OPEN, "first_seen": today, "last_seen": today}
             if old:
                 rec["first_seen"] = old["first_seen"]
-                if old["status"] == DECLINED and f.checker == READER:
-                    rec["was_declined"] = old["declined"]
-                elif old["status"] == DECLINED:
+                if old["status"] == DECLINED and f.checker != READER:
                     rec["status"], rec["declined"] = DECLINED, old["declined"]
                 rec.update({k: old[k] for k in ("decided", "seen", "was_declined") if k in old})
+                if old["status"] == DECLINED and f.checker == READER:
+                    rec["was_declined"] = old["declined"]
                 if "regraded" in old:
                     rec["regraded"], rec["grade"] = old["regraded"], old["regraded"]["grade"]
             self.records[f.key] = rec

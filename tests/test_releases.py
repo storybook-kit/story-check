@@ -133,7 +133,7 @@ class Releases(unittest.TestCase):
     def test_a_file_of_a_newer_format_is_not_guessed_at(self):
         self.record()
         path = self.root / "books/long-candle/releases/storybook/1.json"
-        path.write_text(json.dumps({"format": 2, "number": 1}))
+        path.write_text(json.dumps({"format": store.FORMAT + 1, "number": 1}))
         code, _, err = cli("-s", self.root, "release", "check", "long-candle/storybook")
         self.assertEqual(code, 2)
         self.assertIn("update story-check", err)

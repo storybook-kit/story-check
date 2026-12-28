@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from .book import sha256
 from .eyes import Eyes, Misshapen, Question
 from .schema import BOX, TEXT, array, obj
 
@@ -53,6 +54,7 @@ class View:
     name: str
     images: list
     pages: list         # what it shows a part of
+    boxes: list = field(default_factory=list)       # for pieces: which part of each page; the pieces are cut when somebody is asked
 
 
 def _plain(text):
@@ -72,7 +74,6 @@ class Fresh:
     def __init__(self, folder, pages, dummy=False, shown="", book=True):
         self.folder, self.pages, self.dummy, self.shown, self.book = Path(folder), dict(pages), dummy, shown, book
         self.eyes = Eyes(self.folder)
-        self._cut = None
 
     def figures(self):
         """The question who is where; None for a dummy, whose sketches have nothing to look at closely."""
@@ -81,35 +82,34 @@ class Fresh:
         return Question("figures", FIGURES, list(self.pages.values()), obj(figures=array(obj(picture={"type": "integer"}, name=TEXT, box=BOX))), list(self.pages))
 
     def _cuts(self):
-        """{figure: [(page, file)]}: every figure that is large enough, cut out with a little of what is around it."""
-        if self._cut is not None:
-            return self._cut
+        """{figure: [(page, file, box)]}: every figure that is large enough, with a little of what is around it. The files need not be there yet."""
         q = self.figures()
         found = self.eyes.kept(q) if q else None
-        if not found or not found["figures"]:
-            return {}
+        out, names = {}, list(self.pages)
+        for f in found["figures"] if found else []:
+            left, top, right, bottom = f["box"]
+            if not 1 <= f["picture"] <= len(names) or min(right - left, bottom - top) <= 0 or max(right - left, bottom - top) < SMALLEST:
+                continue
+            page, name = names[f["picture"] - 1], f["name"].strip().lower()
+            nth, edge = sum(p == page for p, *_ in out.get(name, [])), max(right - left, bottom - top) // 8
+            file = re.sub(r"\W+", "-", f"{name}-{page}" + (f"-{nth + 1}" if nth else "")) + ".png"
+            out.setdefault(name, []).append((page, self.folder / "cuts" / file, [left - edge, top - edge, right + edge, bottom + edge]))
+        return out
+
+    def _cut(self):
+        """Make the pieces. Only asking needs them, and Pillow: which answers still count is known from the pages and the boxes."""
+        cuts = [c for some in self._cuts().values() for c in some]
+        if not cuts:
+            return
         try:
             from PIL import Image
         except ImportError:
             raise ValueError("cutting the figures out needs Pillow: pip install 'story-check[fresh]'") from None
-        out, names = {}, list(self.pages)
         (self.folder / "cuts").mkdir(parents=True, exist_ok=True)
-        for f in found["figures"]:
-            if not 1 <= f["picture"] <= len(names):
-                continue
-            page, name = names[f["picture"] - 1], f["name"].strip().lower()
-            nth = sum(p == page for p, _ in out.get(name, []))
+        for page, path, (left, top, right, bottom) in cuts:
             with Image.open(self.pages[page]) as im:
-                left, top, right, bottom = f["box"]
-                edge = max(right - left, bottom - top) // 8
-                box = (max(0, left - edge), max(0, top - edge), min(im.width, right + edge), min(im.height, bottom + edge))
-                if max(right - left, bottom - top) < SMALLEST or box[0] >= box[2] or box[1] >= box[3]:
-                    continue
-                path = self.folder / "cuts" / (re.sub(r"\W+", "-", f"{name}-{page}" + (f"-{nth + 1}" if nth else "")) + ".png")
-                im.convert("RGB").crop(box).save(path)
-            out.setdefault(name, []).append((page, path))
-        self._cut = out
-        return out
+                box = (max(0, left), max(0, top), min(im.width, right), min(im.height, bottom))
+                im.convert("RGB").crop(box if box[0] < box[2] and box[1] < box[3] else None).save(path)
 
     def views(self):
         """Everything that is shown to somebody."""
@@ -117,9 +117,9 @@ class Fresh:
         out = [View("alone", f"alone-{p}", [path], [p]) for p, path in self.pages.items()] if not self.dummy else []
         for name, cuts in self._cuts().items():
             slug = re.sub(r"\W+", "-", name)
-            out += [View("large", f"large-{path.stem}", [path], [p]) for p, path in cuts]
+            out += [View("large", f"large-{path.stem}", [path], [p], [box]) for p, path, box in cuts]
             if len(cuts) > 1:
-                out.append(View("sheet", f"sheet-{slug}", [path for _, path in cuts], list(dict.fromkeys(p for p, _ in cuts))))
+                out.append(View("sheet", f"sheet-{slug}", [path for _, path, _ in cuts], [p for p, *_ in cuts], [box for *_, box in cuts]))
         if self.dummy or (self.book and len(pages) > 1):
             out.append(View("dummy" if self.dummy else "book", "book", list(self.pages.values()), pages))
         return out
@@ -127,7 +127,9 @@ class Fresh:
     def looks(self):
         """One question for each viewer of each view."""
         extra = f" {self.shown}" if self.shown else ""
-        return [(v, Question(f"{v.name}-viewer-{n}", ASK[v.kind] + (extra if v.kind in ("book", "dummy") else ""), v.images, SAID, v.pages))
+        print_of = {p: sha256(path) for p, path in self.pages.items()}
+        return [(v, Question(f"{v.name}-viewer-{n}", ASK[v.kind] + (extra if v.kind in ("book", "dummy") else ""), v.images, SAID, v.pages,
+                             made_of=[f"{print_of[p]} {box}" for p, box in zip(v.pages, v.boxes)]))
                 for v in self.views() for n in range(1, VIEWERS + 1)]
 
     def due(self):
@@ -160,7 +162,7 @@ class Fresh:
 
     def _saw(self, view):
         return {"alone": f"picture {view.pages[0]}", "large": f"a piece of picture {view.pages[0]}",
-                "sheet": "one figure cut out of pictures " + ", ".join(view.pages)}.get(view.kind, "the whole book")
+                "sheet": "one figure cut out of pictures " + ", ".join(dict.fromkeys(view.pages))}.get(view.kind, "the whole book")
 
     def _remarks(self, question, who):
         """The gathered remarks, or None when there are none yet or a sentence in them was never said."""
@@ -184,6 +186,8 @@ class Fresh:
 
         while due := [q for q in self.due() if tried.get(q.name, 0) < 2]:
             tell(f"{len(due)} questions, from {due[0].name}")
+            if any(q.made_of for q in due):
+                self._cut()
             with ThreadPoolExecutor(at_once) as pool:
                 list(pool.map(one, due))
             for q in due:

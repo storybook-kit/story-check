@@ -236,7 +236,7 @@ class Decisions(unittest.TestCase):
         root, _ = self.ledger()
         path = root / "books/long-candle/faulty/findings.json"
         data = json.loads(path.read_text())
-        path.write_text(json.dumps({**data, "format": data["format"] + 1}))
+        path.write_text(json.dumps({**data, "format": eyes.FORMAT + 1}))
         code, _, err = cli("-s", root, "left", "long-candle/faulty")
         self.assertEqual(code, 2)
         self.assertIn("update story-check", err)

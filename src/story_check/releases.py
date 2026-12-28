@@ -196,8 +196,8 @@ def add_copy(book, rec, *, at, date, holds="all", note=""):
         raise ReleaseError("say in the note what is kept there")
     _check_places(book, [at])
     entry = {"format": FORMAT, "at": at, "holds": holds, "note": note, "date": str(_date(date))}
-    # named after what it says, so that two computers that add a place each never take the same name
-    name = f"{entry['date']}-{hashlib.sha256(json.dumps(entry, sort_keys=True).encode()).hexdigest()[:10]}"
+    # named after what it says, so that two computers that add a place each never take the same name; by the first format, so that names stay
+    name = f"{entry['date']}-{hashlib.sha256(json.dumps({**entry, "format": 1}, sort_keys=True).encode()).hexdigest()[:10]}"
     _write_new(_copies_folder(book, rec) / f"{name}.json", entry, f"the copy at {at}")
     return copies(book, rec)
 

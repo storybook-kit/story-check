@@ -1,8 +1,9 @@
 import json
+import shutil
 import unittest
 from unittest import mock
 
-from story_check import book, fresh
+from story_check import book, findings, fresh
 from test_checks import FIXTURES, cli, copy_of
 from test_eyes import agent, look_fresh as look
 
@@ -42,6 +43,7 @@ class Fresh(unittest.TestCase):
 
     def test_the_gate_waits_for_them_and_for_every_changed_picture(self):
         self.assertIn("fresh eyes have not seen it", cli("-s", self.root, "gate", GOOD)[1])
+        self.assertEqual(cli("-s", self.root, "fresh", GOOD)[0], 1)
         code, out, _ = look(self.root)
         self.assertEqual((code, json.loads(out)["due"]), (0, []))
         self.assertEqual(cli("-s", self.root, "gate", GOOD)[0], 0)
@@ -101,6 +103,9 @@ class Fresh(unittest.TestCase):
         views = [(v.name, v.pages) for v in fresh.of_edition(self.edition).views() if v.kind in ("large", "sheet")]
         self.assertEqual(views, [("large-hedgehog-1", ["1"]), ("large-hedgehog-2", ["2"]), ("sheet-hedgehog", ["1", "2"])])
         self.assertNotIn("nobody saw one large", out)
+        # whether the answers still count is known without the pieces, on a computer without Pillow
+        shutil.rmtree(self.root / "books/long-candle/good/fresh/cuts")
+        self.assertEqual(fresh.of_edition(self.edition).due(), [])
 
 
 class NobodyArguesAReaderAway(unittest.TestCase):
@@ -114,6 +119,14 @@ class NobodyArguesAReaderAway(unittest.TestCase):
             code, _, err = cli("-s", root, *command, "--by", "Ann")
             self.assertEqual(code, 2)
             self.assertIn("what a reader stumbled over", err)
+
+
+    def test_the_last_decline_is_the_one_that_is_kept(self):
+        ledger = findings.Ledger(copy_of(self, "drawn") / "f.json")
+        f = findings.Finding("reader", "1", "x", "other", "w", "SMALL")
+        ledger.records[f.key] = {"key": f.key, "checker": "reader", "status": "declined", "first_seen": "d", "declined": {"by": "Ben"}, "was_declined": {"by": "Ann"}}
+        ledger.merge([f], {})
+        self.assertEqual((ledger.records[f.key]["status"], ledger.records[f.key]["was_declined"]), ("open", {"by": "Ben"}))
 
 
 class NobodyLooked(unittest.TestCase):
@@ -135,12 +148,16 @@ class Retired(unittest.TestCase):
         target = "long-candle/faulty"
         key = next(r for r in json.loads(cli("-s", root, "--json", "run", target)[1])["findings"] if r["checker"] != "reader")
         cli("-s", root, "decline", target, key["key"], "--by", "Ann", "--reason", "Meant.")
+        before = (root / "books/long-candle/faulty/findings.json").read_text()
+        self.assertEqual(cli("-s", root, "retire", target, "--by", "", "--reason", "x")[0], 2)
+        self.assertEqual((root / "books/long-candle/faulty/findings.json").read_text(), before)
         code, out, _ = cli("-s", root, "retire", target, "--by", "Ann", "--reason", "It is painted anew.")
         self.assertEqual(code, 0)
         self.assertIn("1 findings", out)
         kept = {r["key"]: r for r in json.loads(cli("-s", root, "--json", "findings", target)[1])["findings"]}
         self.assertEqual(kept[key["key"]]["was_declined"]["by"], "Ann")
-        self.assertEqual(json.loads(cli("-s", root, "--json", "run", target)[1])["findings"], [])
+        self.assertIn("is retired", cli("-s", root, "run", target)[2])
+        self.assertIn("long-candle/faulty: it is retired", json.loads(cli("-s", root, "--json", "run", "long-candle")[1])["nobody_looked"])
         self.assertIn("it is retired: It is painted anew.", cli("-s", root, "gate", target)[1])
         self.assertEqual(cli("-s", root, "fresh", target)[0], 2)
         self.assertEqual(cli("-s", root, "retire", target, "--by", "Ann", "--reason", "Again.")[0], 2)
