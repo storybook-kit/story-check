@@ -187,8 +187,10 @@ def cmd_fresh(args):
     """Show pictures to people who know nothing, and print what they said in their own words."""
     if bool(args.target) == bool(args.pictures) or bool(args.pictures) != bool(args.keep) or args.at_once < 1:
         raise ValueError("name BOOK/EDITION, or --pictures with --keep FOLDER; --at-once is 1 or more")
-    if args.target and (args.book or args.dummy):
-        raise ValueError("--book and --dummy go with --pictures; an edition says `dummy = true` in its state.toml")
+    if args.target and (args.book or args.dummy or args.shown):
+        raise ValueError("--book, --dummy and --shown go with --pictures; an edition says `dummy = true` and `shown = \"…\"` in its state.toml")
+    if args.shown and not (args.book or args.dummy):
+        raise ValueError("--shown is told to whoever sees the whole, so it goes with --book or --dummy")
     if args.target:
         _, _, edition = _one(args)
         if edition.retired:
@@ -201,7 +203,7 @@ def cmd_fresh(args):
         pages = {path.stem: path for path in args.pictures}
         if len(pages) < len(args.pictures):
             raise ValueError("two pictures have the same name")
-        look, name = fresh.Fresh(args.keep, pages, args.dummy, book=args.book), str(args.keep)
+        look, name = fresh.Fresh(args.keep, pages, args.dummy, args.shown, book=args.book), str(args.keep)
     failed = []
     if args.eyes:
         failed = look.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True), args.at_once)
@@ -587,6 +589,7 @@ def parser():
     h.add_argument("--book", action="store_true", help="with --pictures: they are all the pages of a book, in order, and are also read as a whole")
     h.add_argument("--keep", type=Path, help="with --pictures: the folder that keeps the answers")
     h.add_argument("--dummy", action="store_true", help="with --pictures, in place of --book: all the pages of a book, in order, as sketches with the real words, made before anything is painted")
+    h.add_argument("--shown", default="", metavar="TEXT", help="with --book or --dummy: how the pages lie or that some are missing, such as \"It is a comic, one page in each image.\"; never what they mean")
     h.add_argument("--eyes", action="store_true", help="ask whatever is due; costs money or usage")
     h.add_argument("--at-once", type=int, default=1, help="how many are asked at the same time (default: 1)")
     h.set_defaults(run=cmd_fresh)

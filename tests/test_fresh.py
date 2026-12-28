@@ -90,6 +90,16 @@ class Fresh(unittest.TestCase):
         self.edition.info["dummy"] = True
         self.assertEqual(fresh.closed_because(self.edition), ["it is a dummy"])
 
+    def test_what_is_said_of_the_pages_goes_to_whoever_sees_them_all(self):
+        pages = [str(p) for p in self.pages.values()]
+        shown = "It is a comic, one page in each image."
+        with mock.patch.object(fresh.Fresh, "ask", autospec=True, side_effect=lambda self, *_: asked.extend(self.looks()) or []):
+            asked = []
+            cli("fresh", "--pictures", *pages, "--keep", self.root / "loose", "--book", "--shown", shown, "--eyes")
+        self.assertEqual({v.kind for v, q in asked if shown in q.prompt}, {"book"})
+        self.assertEqual(cli("fresh", "--pictures", *pages, "--keep", self.root / "loose", "--shown", shown)[0], 2)
+        self.assertEqual(cli("-s", self.root, "fresh", GOOD, "--shown", shown)[0], 2)
+
     def test_loose_pictures_are_not_read_as_a_book(self):
         loose = fresh.Fresh(self.root / "loose", self.pages, book=False)
         self.assertEqual({v.kind for v in loose.views()}, {"alone"})
