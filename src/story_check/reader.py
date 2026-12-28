@@ -12,7 +12,12 @@ from .schema import TEXT, array, choice, obj
 CHECKER = "reader"
 COMPARED = "reader-compared"      # the question that follows from the reader's answer
 KINDS = ("order", "place", "object", "size", "who", "wet-or-dry", "side", "cause", "words", "drawing", "other")
-MARKS = {"BREAKS": "a reader follows a wrong story, or none", "DISTRACTS": "a reader stops and wonders", "SMALL": "only a second look finds it"}
+MARKS = {"BREAKS": "a reader follows a wrong story, or none",
+         "DISTRACTS": "a reader stops and wonders, or a child who follows, counts or looks for somebody or something would ask about it",
+         "SMALL": "only a second look finds it, and no child would ask"}
+# Answers to these earlier wordings still count: they asked for the same problems, and `run` says that their grades follow the old wording.
+# Whoever changes MARKS adds the replaced wording here, or every book has to be read again.
+EARLIER_MARKS = ({"BREAKS": "a reader follows a wrong story, or none", "DISTRACTS": "a reader stops and wonders", "SMALL": "only a second look finds it"},)
 
 PROMPT = """You are the first reader of a picture book or comic. You know nothing about it. Look at every page in order, closely.
 
@@ -24,18 +29,23 @@ Then go through the whole book again, once for each of these: where everybody st
 List every problem once, with the panel that should be repaired as `at` and the other panels it concerns in `also`. `believes` is what a reader would wrongly believe. `repair` is the smallest change that mends it. Marks: """
 
 
+def _prompt(edition, pages, marks):
+    prompt = PROMPT + "; ".join(f"{k}: {v}" for k, v in marks.items()) + ".\n\nThe pages are named, in order: " + ", ".join(pages) + "."
+    if edition.info.get("shown"):
+        # how the pages lie, such as "each image is one page; facing pages are one picture"; never what they mean
+        prompt += " " + edition.info["shown"]
+    return prompt
+
+
 def question(edition):
     pages = sorted(edition.pages, key=place_key)
     if not pages:
         return None
-    prompt = PROMPT + "; ".join(f"{k}: {v}" for k, v in MARKS.items()) + ".\n\nThe pages are named, in order: " + ", ".join(pages) + "."
-    if edition.info.get("shown"):
-        # how the pages lie, such as "each image is one page; facing pages are one picture"; never what they mean
-        prompt += " " + edition.info["shown"]
     schema = obj(story=TEXT, pictures=array(obj(at=TEXT, happens=TEXT)),
                      problems=array(obj(at=TEXT, also=array(TEXT), kind=choice(KINDS), about=TEXT, wrong=TEXT, believes=TEXT, repair=TEXT,
                                             grade=choice(GRADES))))
-    return Question("reader", prompt, [edition.pages[p] for p in pages], schema, pages)
+    return Question("reader", _prompt(edition, pages, MARKS), [edition.pages[p] for p in pages], schema, pages,
+                    earlier=[_prompt(edition, pages, m) for m in EARLIER_MARKS])
 
 
 def comparison(book, account):

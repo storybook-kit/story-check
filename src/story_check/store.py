@@ -6,7 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 
-FORMAT = 1      # of releases, picture records and kept answers; raised when a reader has to tell an old file from a new one
+FORMAT = 1      # of releases, picture records, findings and kept answers; raised when a reader has to tell an old file from a new one
 
 
 def write_json(path, data, new=False):

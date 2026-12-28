@@ -23,9 +23,32 @@ def line(rec):
         parts.append(f"    repair: {rec['repair']}")
     if rec.get("decided"):
         parts.append(f"    decided by {rec['decided']['by']}, {rec['decided']['date']}: {rec['decided']['repair']}")
+    if rec.get("regraded"):
+        parts.append(f"    graded by {rec['regraded']['by']}, {rec['regraded']['date']}: {rec['regraded']['reason']}")
     if rec.get("key"):
         parts.append(f"    id: {rec['key']}")
     return "\n".join(parts)
+
+
+def left_alone(rec, named=False):
+    """One line for somebody who only wants to know what is still there, why, and who decided that."""
+    where = (f"Page {rec['at']}" if rec["at"] else "The book") + (f" of {rec['edition']}" if named and rec["edition"] else "")
+    wrong = rec["wrong"].rstrip(". ")
+    if rec["status"] == DECLINED:
+        why = f"Left by {rec['declined']['by']}, {rec['declined']['date']}: {rec['declined']['reason']}"
+    elif rec.get("decided"):
+        why = f"Not mended yet. {rec['decided']['by']} decided, {rec['decided']['date']}: {rec['decided']['repair']}"
+    else:
+        why = "Open: nobody has decided about it."
+    graded = f" Graded by {rec['regraded']['by']}: {rec['regraded']['reason'].rstrip('. ')}." if rec.get("regraded") else ""
+    return f"- {where} ({LABEL[rec['grade']]}): {wrong}.{graded} {why}"
+
+
+def _print_left(recs):
+    print("\nLeft alone" + ("" if recs else ": nothing"))
+    named = len({r["edition"] for r in recs if r["edition"]}) > 1
+    for rec in recs:
+        print(left_alone(rec, named))
 
 
 def _split(target):
@@ -43,6 +66,16 @@ def cmd_bible(args):
     return 0
 
 
+def _records(book, edition, recs):
+    """Kept findings with the book and edition they belong to; "" is the book's text."""
+    return [{"book": book.id, "edition": edition, **r} for r in recs]
+
+
+def _worded_before(names):
+    """What to say of answers that were graded before the marks were worded as they are now."""
+    return f"Graded by an earlier wording: {', '.join(names)}. run --eyes --again --checker reader asks again, at a cost." if names else ""
+
+
 def _reviews(b, args, targets):
     for book_id, only in targets:
         book = books.load(args.series, book_id)
@@ -56,7 +89,7 @@ def cmd_run(args):
     b = bibles.load(args.series)
     if args.again and not args.eyes:
         raise ValueError("--again needs --eyes")
-    report, due, spent, failed = [], [], 0.0, []
+    report, left, due, before, spent, failed = [], [], [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]
     else:
@@ -76,9 +109,16 @@ def cmd_run(args):
                     args.eyes = False       # the agent itself does not work: the next question would fail too
                 spent += review.eyes.spent
             due += [f"{name} {q.name}" for q in review.due()]
-            report += [{"book": book.id, "edition": edition, **r} for r in review.update(not args.dry_run).with_status(OPEN)]
+            before += [f"{name} {q.name}" for q in review.worded_before()]
+            ledger = review.update(not args.dry_run)
+            report += _records(book, edition, ledger.with_status(OPEN))
+            left += _records(book, edition, ledger.left())
+        if only:
+            # a finished book carries its text too: what was last found in it belongs on the same list
+            left += _records(book, "", Ledger(book.folder / "findings.json").left())
     if args.json:
-        print(json.dumps({"findings": report, "due": due, "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
+        out = {"findings": report, **({"left": ranked(left)} if args.target else {}), "due": due, "worded_before": before, "failed": failed, "cost_usd": round(spent, 4)}
+        print(json.dumps(out, indent=1, ensure_ascii=False))
         return 2 if failed else 1 if report else 0
     shown = None
     for rec in report:
@@ -92,6 +132,10 @@ def cmd_run(args):
         print(f"This run's questions cost ${spent:.2f} at list price.")
     if due:
         print(f"Not looked at: {len(due)} questions are due (story-check plan lists them, run --eyes asks them).")
+    if before:
+        print(_worded_before(before))
+    if args.target:
+        _print_left(ranked(left))
     for text in failed:
         print(f"story-check: no usable answer: {text}", file=sys.stderr)
     return 2 if failed else 1 if report else 0
@@ -160,6 +204,40 @@ def cmd_decide(args):
     ledger.decide(args.id, args.by, args.repair)
     ledger.save()
     print(f"{args.id} stays open until this is done: {args.repair}")
+    return 0
+
+
+def cmd_seen(args):
+    ledger = _ledger(args)
+    ledger.seen(args.id, args.by, args.what)
+    ledger.save()
+    was = ledger.records[args.id].get("was_declined")
+    print(f"{args.id} repaired, seen by {args.by}: {args.what}" + (f" It had been declined by {was['by']}, {was['date']}: {was['reason']}" if was else ""))
+    return 0
+
+
+def cmd_grade(args):
+    ledger = _ledger(args)
+    ledger.regrade(args.id, args.by, args.grade, args.reason)
+    ledger.save()
+    print(f"{args.id} is {LABEL[args.grade]}, graded by {args.by}: {args.reason}")
+    return 0
+
+
+def cmd_left(args):
+    """The findings as they are kept, of the book's text and of one edition or all; nothing is checked again."""
+    book_id, only = _split(args.target)
+    book = books.load(args.series, book_id)
+    if only and only not in book.editions:
+        raise books.BookError(f"{book_id} has no edition {only}")
+    recs = _records(book, "", Ledger(book.folder / "findings.json").left())
+    for name in [only] if only else book.editions:
+        recs += _records(book, name, Ledger(book.editions[name].folder / "findings.json").left())
+    recs = ranked(recs)
+    if args.json:
+        print(json.dumps({"left": recs}, indent=1, ensure_ascii=False))
+    else:
+        _print_left(recs)
     return 0
 
 
@@ -430,6 +508,22 @@ def parser():
     c.add_argument("--by", required=True)
     c.add_argument("--repair", required=True)
     c.set_defaults(run=cmd_decide)
+    s = sub.add_parser("seen", help="close a finding whose repair somebody saw; a run that reports it again opens it again")
+    s.add_argument("target", metavar="BOOK[/EDITION]")
+    s.add_argument("id")
+    s.add_argument("--by", required=True)
+    s.add_argument("--what", required=True, help="what was seen, and in which version")
+    s.set_defaults(run=cmd_seen)
+    a = sub.add_parser("grade", help="give a finding another grade, with a reason")
+    a.add_argument("target", metavar="BOOK[/EDITION]")
+    a.add_argument("id")
+    a.add_argument("grade", choices=list(LABEL))
+    a.add_argument("--by", required=True)
+    a.add_argument("--reason", required=True)
+    a.set_defaults(run=cmd_grade)
+    o = sub.add_parser("left", help="one line for each finding of the text and of the edition, or of all editions, that is open or was declined, with the reason and who decided; goes with a finished book")
+    o.add_argument("target", metavar="BOOK[/EDITION]")
+    o.set_defaults(run=cmd_left)
     d = sub.add_parser("decline", help="close a finding without a repair")
     d.add_argument("target")
     d.add_argument("id")

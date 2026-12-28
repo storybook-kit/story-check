@@ -15,6 +15,9 @@ story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition 
 story-check -s SERIES findings BOOK/EDITION      # what is still open
 story-check -s SERIES decide BOOK/EDITION ID --by NAME --repair "Paint the door blue."
 story-check -s SERIES decline BOOK/EDITION ID --by NAME --reason "It is a dream."
+story-check -s SERIES seen BOOK/EDITION ID --by NAME --what "Blue in version 3."
+story-check -s SERIES grade BOOK/EDITION ID DISTRACTS --by NAME --reason "A child would look for the dog."
+story-check -s SERIES left BOOK/EDITION          # what is still there, why, and who decided
 ```
 
 ```
@@ -76,7 +79,21 @@ Every rule has an `id`, a `source` and a `date`, and a finding names the rule it
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
-A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen.
+A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen. `seen` closes one whose repair a person saw; a run that still reports the fault opens it again. If it had been declined, who declined it and why is kept with it.
+
+`findings.json` holds these decisions (declined, decided, graded, seen), and no run can make them again: keep it under version control.
+
+### Grades, and what is left alone
+
+- **BREAKS THE STORY**: a reader follows a wrong story, or none.
+- **DISTRACTS**: a reader stops and wonders, or a child who follows, counts or looks for somebody or something would ask about it.
+- **SMALL**: only a second look finds it, and no child would ask.
+
+That the book's own notes allow something does not make it small. If the notes say "the duck may be missing" and a child would ask where the duck is, it DISTRACTS, and the reason says: the notes allow this; the notes should change. `grade` gives a finding the grade a person decided on, and later runs keep it.
+
+A `run` on a book or an edition ends with **Left alone**: one line for each finding that is open or was declined, with the reason and who decided. It covers the book's text and that edition, or all editions when only the book is named; a run on the whole series prints no such list. `left` prints the list by itself, to hand over with a finished book. With `--json` both give it as `left`, each record with its `book` and `edition` (empty for the text).
+
+When the wording of the grades changes, answers a reader gave before still count, with the grades of that time. `run` names them (`worded_before` in the JSON); `run --eyes --again --checker reader` asks again.
 
 In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. Places with the same `home` are views of one home, and what one book says of a door must hold in the next: a landmark with `joins = ["yard", "kitchen"]` opens nowhere else, unless a view only sees it from afar (`far = true`).
 
