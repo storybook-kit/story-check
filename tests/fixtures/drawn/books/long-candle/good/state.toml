@@ -1,0 +1,51 @@
+[edition]
+kind = "storybook"
+volume = 1
+
+[edition.pages]
+1 = "1.png"
+2 = "2.png"
+3 = "3.png"
+4 = "4.png"
+5 = "5.png"
+
+[[picture]]
+at = "1"
+place = "way-home"
+beside = "mill"
+who = { nib = { facing = "right", wet = false } }
+props = { candle = { size = 0.6 } }
+absent = ["odd"]
+show = [["nib", "right-of", "mill"]]
+
+[[picture]]
+at = "2"
+place = "way-home"
+beside = "stream"
+who = { nib = { facing = "right", wet = false } }
+props = { candle = { size = 0.5, sheds = true } }
+show = [["nib", "left-of", "stream"]]
+
+[[picture]]
+at = "3"
+place = "way-home"
+beside = "stream"
+who = { nib = { facing = "right", wet = true } }
+props = { candle = { size = 0.4, sheds = true } }
+show = [["nib", "right-of", "stream"]]
+because = { nib = "he wades through" }
+
+[[picture]]
+at = "4"
+place = "way-home"
+beside = "stairs"
+who = { nib = { facing = "right", wet = false } }
+props = { candle = { size = 0.3, sheds = true } }
+show = [["candle", "right-of", "nib"], ["nib", "left-of", "stairs"]]
+because = { nib = "he walks until he is dry" }
+
+[[picture]]
+at = "5"
+place = "kitchen"
+who = { nib = { facing = "right", wet = false }, odd = { facing = "left" } }
+props = { candle = { size = 0.21, sheds = true } }

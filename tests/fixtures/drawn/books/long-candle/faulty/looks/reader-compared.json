@@ -1,0 +1,56 @@
+{
+ "question": "reader-compared",
+ "pages": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5"
+ ],
+ "fingerprint": "b3d671b690007a8d9c5524c261af4593613346e41f41a047d34d9404bc8942bc",
+ "images": {},
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0435452,
+ "answer": {
+  "missed": [
+   {
+    "at": "1",
+    "event": "Nib lights the new candle and sets off alone to show it to Odd, who is somewhere else and has not seen it.",
+    "understood": "A grey long-legged bird already stands facing Nib, so the reader took it for Odd and believed Nib had already arrived. This undoes the journey and the ending, where Odd must not have seen the candle when it was long.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "2",
+    "event": "Nib comes to a stream.",
+    "understood": "The reader took the brown strip with white lines for a dirt path or mud patch, and knew it was a stream only from the words.",
+    "grade": "SMALL"
+   },
+   {
+    "at": "3",
+    "event": "The candle only gets shorter as it burns on the way.",
+    "understood": "The candle looked taller than ever, so the reader wondered if it was a new one. This breaks the steady shrinking that the ending depends on.",
+    "grade": "BREAKS"
+   },
+   {
+    "at": "3",
+    "event": "Nib wades through the stream with the candle and comes out the other side, both of them dripping.",
+    "understood": "Nib faces back towards the water and looks dry, so the reader believed he had yet to cross or was going back. Only the words told them he was dripping.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "4",
+    "event": "Nib, still carrying his shortened candle, arrives at the blue door.",
+    "understood": "The hedgehog has no red spine and the candle stands on the grass behind him, so the reader was unsure it was Nib and thought he had left the candle behind.",
+    "grade": "DISTRACTS"
+   },
+   {
+    "at": "5",
+    "event": "Indoors at Odd's home, Nib tells Odd the candle was longer, and Odd, who is there with him, says he believes him.",
+    "understood": "Nobody else is in the room and there is a bread sign, so the reader thought Nib had gone into a bread shop and was talking to himself. The meeting with Odd and Odd's reply are lost.",
+    "grade": "BREAKS"
+   }
+  ]
+ }
+}

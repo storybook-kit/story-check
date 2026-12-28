@@ -1,0 +1,61 @@
+{
+ "question": "reader",
+ "pages": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5"
+ ],
+ "fingerprint": "275758e6940e17fa29c8e58d3d710838a9405692c1ea68014ba147396e4f7a28",
+ "images": {
+  "1.png": "63299c27d8e8a1ae007af5627c1b1bb9ebd05369bbe0b19b903e1e60768dfa5f",
+  "2.png": "0c0432df3b83ad01cc404c9067863d4c4e71dc549262c7ad2745c805540fb088",
+  "3.png": "7f3f34df155502dafbba55e3d6e3f2318f4601f02697583011b921aac39ac85b",
+  "4.png": "cef81d6ea431911c1ad2b6cd88059dcf80027b7c09e7c7fa24e6e35a7bb2818e",
+  "5.png": "1c9342d7e81afd80625991ca398672273ed9c279d80f5ba4ab67eaed28adead9"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.12019540000000001,
+ "answer": {
+  "story": "Nib, a hedgehog with one red spine, lights a new candle and sets off to show it to Odd. He wades a stream, walks until he is dry, and reaches a blue door up three stairs. The candle burns shorter all the way. Indoors he blows out the stub and tells Odd, a grey bird, that it was longer. Odd believes him. The story is clear, and the joke works: showing off the candle used it up.",
+  "pictures": [
+   {
+    "at": "1",
+    "happens": "Nib stands to the right of a windmill, facing right, holding out a tall lit candle. I took the bent red thing on his back for a drinking straw for a moment, but the words told me it is his one red spine. I did not know yet who Odd was."
+   },
+   {
+    "at": "2",
+    "happens": "Nib comes to a stream, which lies ahead of him on the right. The candle is a little shorter and wax runs down it. I believed he would have to cross, and wondered if the flame would survive."
+   },
+   {
+    "at": "3",
+    "happens": "The stream is now behind him on the left, so he has crossed. Water drips from Nib and there is a puddle under him. The candle is shorter, with wax on it, and still lit. I took 'both dripping' as a joke: he drips water, the candle drips wax. I was briefly unsure whether the candle had gone into the water too."
+   },
+   {
+    "at": "4",
+    "happens": "Nib is dry again and stands before a house with a blue door and three stairs. The candle is now a short stub with a small flame. I guessed this was Odd's house."
+   },
+   {
+    "at": "5",
+    "happens": "Inside, the candle is out and is a stub slightly shorter than before. Nib holds it out to a tall grey bird by a table, who must be Odd. Nib says it was longer, and Odd believes him. I understood that the walk had burned up what he wanted to show."
+   }
+  ],
+  "problems": [
+   {
+    "at": "3",
+    "also": [
+     "2"
+    ],
+    "kind": "wet-or-dry",
+    "about": "the candle's flame after the stream",
+    "wrong": "The words say Nib waded through, the candle came too, and both were dripping. The candle is held as low as before, yet it is still burning, and nothing shows that it was kept above the water.",
+    "believes": "On a second look, that the candle went through the water with him and somehow stayed lit. The wax runs do explain its dripping, so the story still holds.",
+    "repair": "Change the first line to 'Nib waded through, and held the candle high.' The picture can stay as it is.",
+    "grade": "SMALL"
+   }
+  ]
+ }
+}

@@ -1,0 +1,187 @@
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from story_check import bible, book, eyes, picture, review, words
+from test_checks import FIXTURES, cli, copy_of
+
+STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
+
+
+def agent(answers=None):
+    env = {"STORY_CHECK_AGENT": STUB, "STUB_ANSWERS": str(answers) if answers else ""}
+    return mock.patch.dict(os.environ, env)
+
+
+class Questions(unittest.TestCase):
+    """The agent is never told what a picture should show."""
+
+    def test_the_table_does_not_reach_the_agent(self):
+        b = bible.load(FIXTURES / "drawn")
+        bk = book.load(FIXTURES / "drawn", "long-candle")
+        page = bk.editions["good"]
+        before = picture.question(b, bk, page, "3").prompt
+        row = next(r for r in page.pictures if r["at"] == "3")
+        row["who"]["nib"] = {"facing": "left", "wet": False}
+        row["props"]["candle"]["size"] = 9.9
+        row["show"] = [["nib", "in", "stream"]]
+        row["words"] = "He never came to the stream."
+        self.assertEqual(picture.question(b, bk, page, "3").prompt, before)
+
+
+class Asking(unittest.TestCase):
+    def test_an_answer_is_kept_and_asked_again_only_when_the_page_changes(self):
+        root = copy_of(self, "drawn")
+        for looks in root.rglob("looks"):
+            for f in looks.iterdir():
+                f.unlink()
+        with agent(FIXTURES / "nothing-wrong.json"):
+            _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
+            first = json.loads(out)
+            self.assertEqual((first["due"], first["cost_usd"]), ([], 6.5))
+            _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
+            self.assertEqual(json.loads(out)["cost_usd"], 0)
+        page = root / "books/long-candle/good/3.png"
+        page.write_bytes(page.read_bytes() + b"changed")
+        _, out, _ = cli("-s", root, "plan", "long-candle/good")
+        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "likeness-nib-3", "reader"])
+
+    def test_no_answer_is_never_a_pass(self):
+        root = copy_of(self, "drawn")
+        for f in root.glob("books/long-candle/good/looks/*"):
+            f.unlink()
+        with agent():
+            code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
+        self.assertEqual(code, 2)
+        self.assertIn("I am sorry", err)
+        code, out, _ = cli("-s", root, "gate", "long-candle/good")
+        self.assertEqual(code, 1)
+        self.assertIn("not looked at since the last change", out)
+
+
+    def test_an_answer_of_the_wrong_shape_is_refused_and_not_kept(self):
+        for wrong in ('{"answer": null}', '{"answer": {}}', '{"answer": {"panels": [{"panel": "one"}]}}'):
+            root = copy_of(self, "drawn")
+            looks = root / "books/long-candle/good/looks"
+            for f in looks.iterdir():
+                f.unlink()
+            (root / "wrong.json").write_text(wrong)
+            with agent(root / "wrong.json"):
+                code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
+            self.assertEqual((code, list(looks.iterdir())), (2, []), wrong)
+            self.assertIn("picture-1: answer", err)
+            self.assertIn("picture-2: answer", err)
+
+    def test_what_a_failed_run_cost_is_said(self):
+        root = copy_of(self, "drawn")
+        for f in root.glob("books/long-candle/good/looks/*"):
+            f.unlink()
+        (root / "wrong.json").write_text('{"answer": {}, "cost_usd": 0.5}')
+        with agent(root / "wrong.json"):
+            code, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes", "--checker", "picture")
+        out = json.loads(out)
+        self.assertEqual((code, out["cost_usd"], len(out["failed"]), len(out["due"])), (2, 2.5, 5, 5))
+
+    def test_a_finding_declined_during_a_run_stays_declined(self):
+        root = copy_of(self, "drawn")
+        b, bk = bible.load(root), book.load(root, "long-candle")
+        running = review.Review(b, bk, bk.editions["faulty"])
+        key = next(iter(running.update().with_status("open")))["key"]
+        cli("-s", root, "decline", "long-candle/faulty", key, "--by", "Ann", "--reason", "Meant.")
+        self.assertEqual(running.update().records[key]["status"], "declined")
+
+    def test_a_kept_answer_that_cannot_be_read_is_asked_again(self):
+        root = copy_of(self, "drawn")
+        (root / "books/long-candle/good/looks/picture-2.json").write_text("{")
+        _, out, _ = cli("-s", root, "plan", "long-candle/good")
+        self.assertIn("long-candle/good picture-2", out)
+
+    def test_the_agent_is_not_given_files_outside_its_folder(self):
+        with mock.patch("subprocess.run", return_value=mock.Mock(stdout='{"structured_output": {}}', returncode=0)) as run:
+            eyes._claude("Look.", "/somewhere", {}, "m", "low")
+        self.assertNotIn("--allowedTools", run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs["cwd"], "/somewhere")
+
+    def test_a_story_without_a_date_can_be_compared_too(self):
+        root = copy_of(self, "drawn")
+        (root / "books/long-candle/book.toml").write_text('story = "unknown"\n')
+        characters = root / "bible/characters.toml"
+        characters.write_text(characters.read_text().replace('name = "Nib"', 'name = "Nib"\napproved = "sheets/nib-small.png"'))
+        with agent(FIXTURES / "nothing-wrong.json"):
+            code, _, err = cli("-s", root, "run", "long-candle/good", "--eyes")
+        self.assertNotEqual(code, 2, err)
+
+
+class Gate(unittest.TestCase):
+    def test_open_for_the_good_edition(self):
+        code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/good")
+        self.assertEqual((code, out), (0, "long-candle/good may be exported.\n"))
+
+    def test_closed_while_a_story_break_is_open(self):
+        code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/faulty")
+        self.assertEqual(code, 1)
+        self.assertIn("open: 3: candle measures", out)
+
+    def test_closed_by_the_text_and_by_a_page_without_a_row(self):
+        root = copy_of(self, "drawn")
+        code, out, _ = cli("-s", root, "gate", "warm-evening/first")
+        self.assertEqual(code, 1)
+        self.assertIn("open in the text", out)
+        state = root / "books/long-candle/good/state.toml"
+        text = state.read_text()
+        state.write_text(text[:text.rindex("[[picture]]")])
+        self.assertIn("page 5 has a picture file and no row", cli("-s", root, "gate", "long-candle/good")[1])
+
+
+class Drawn(unittest.TestCase):
+    """What a real agent saw on the drawn pages and read in the texts, compared with the table. The answers are kept in looks/."""
+
+    def results(self):
+        root = copy_of(self, "drawn")
+        _, out, _ = cli("-s", root, "--json", "run")
+        got = json.loads(out)
+        self.assertEqual(got["due"], [], "a question changed: run story-check -s tests/fixtures/drawn run --eyes")
+        return got["findings"]
+
+    def test_the_good_edition_has_no_open_finding(self):
+        # what a careful reader still remarked on was declined with a reason, as the owner of a real book would
+        self.assertEqual([f["wrong"] for f in self.results() if f["book"] == "long-candle" and f["edition"] in ("", "good")], [])
+
+    def test_every_planted_fault_is_found_by_its_checker(self):
+        found = {(f["book"], f["edition"], f["checker"], f["at"], f["kind"]) for f in self.results()}
+        for fault in json.loads((FIXTURES / "drawn/planted.json").read_text()):
+            self.assertIn(tuple(fault[k] for k in ("book", "edition", "checker", "at", "kind")), found, fault["fault"])
+
+
+class Sizes(unittest.TestCase):
+    def setUp(self):
+        self.bible = bible.load(FIXTURES / "drawn")
+
+    def seen(self, **thing):
+        nib = {"who": "nib", "box": [0, 0, 100, 200], "whole": True, "pose": "standing"}
+        return {"characters": [nib], "things": [{"what": "candle", "box": [0, 0, 20, 100], "whole": True, "depth": "same", **thing}]}
+
+    def test_measured_only_side_by_side_and_whole(self):
+        self.assertEqual(picture.measured(self.bible, self.seen()), {"candle": 0.5})
+        self.assertEqual(picture.measured(self.bible, self.seen(depth="nearer")), {})
+        self.assertEqual(picture.measured(self.bible, self.seen(whole=False)), {})
+
+
+class Words(unittest.TestCase):
+    def test_only_what_a_listener_hears_is_counted(self):
+        text = "# Title\n_A kind_\n\n### 01\nNib sat down.\n\n**Art direction**\nA long note\nover two lines.\n\nHe slept."
+        self.assertEqual(words.told(text), "Nib sat down.\n\nHe slept.")
+
+    def test_grade_rises_with_long_words_and_sentences(self):
+        easy = "The cat sat on the mat. It was a big red mat. " * 6
+        hard = "Considerable meteorological irregularities notwithstanding, the municipality perseveres. " * 8
+        self.assertLess(words.grade(easy), 2)
+        self.assertGreater(words.grade(hard), 12)
+        self.assertIsNone(words.grade("Too short."))
+
+
+if __name__ == "__main__":
+    unittest.main()

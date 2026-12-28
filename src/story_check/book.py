@@ -92,6 +92,8 @@ def load_edition(folder):
         if at in seen:
             raise BookError(f"{folder}/state.toml: {at} appears twice")
         seen.add(at)
+        # what no picture of the edition may show, unless the row lists it or says otherwise
+        row.setdefault("absent", [a for a in info.get("absent", []) if a not in row.get("props", {}) and a not in row.get("who", {})])
     pages = {}
     for page, name in info.get("pages", {}).items():
         path = (folder / Path(name).expanduser()).resolve()

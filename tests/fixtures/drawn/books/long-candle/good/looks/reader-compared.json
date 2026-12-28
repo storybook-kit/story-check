@@ -1,0 +1,19 @@
+{
+ "question": "reader-compared",
+ "pages": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "5"
+ ],
+ "fingerprint": "b2e668cc07e3225d0b7c82e8b2d56c56062fe8963a4073c300ba3fe2b1628513",
+ "images": {},
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0304812,
+ "answer": {
+  "missed": []
+ }
+}

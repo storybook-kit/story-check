@@ -1,0 +1,78 @@
+{
+ "question": "picture-3",
+ "pages": [
+  "3"
+ ],
+ "fingerprint": "2d58d0d02d339f4e37a144965c6ad7dc93e5e72f76140ce5982e6ffef955f0c1",
+ "images": {
+  "3.png": "7f3f34df155502dafbba55e3d6e3f2318f4601f02697583011b921aac39ac85b"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0520432,
+ "answer": {
+  "panels": [
+   {
+    "panel": 1,
+    "characters": [
+     {
+      "who": "nib",
+      "box": [
+       523,
+       480,
+       807,
+       681
+      ],
+      "whole": true,
+      "facing": "right",
+      "pose": "standing",
+      "wet": true,
+      "holds": [
+       "candle"
+      ]
+     }
+    ],
+    "things": [
+     {
+      "what": "candle",
+      "box": [
+       805,
+       597,
+       846,
+       681
+      ],
+      "whole": true,
+      "depth": "same",
+      "state": "lit, upright, with yellow wax runs at the top; no water drops on it"
+     }
+    ],
+    "others": [],
+    "letters": [],
+    "setting": [
+     {
+      "what": "stream",
+      "box": [
+       71,
+       620,
+       370,
+       800
+      ],
+      "color": "blue",
+      "count": 1
+     }
+    ],
+    "pairs": [
+     {
+      "a": "nib",
+      "b": "stream",
+      "relations": [
+       "right-of",
+       "beside"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

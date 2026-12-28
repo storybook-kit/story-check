@@ -13,6 +13,15 @@ from story_check.findings import Finding, Ledger
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+def copy_of(test, name):
+    """A series fixture in a temporary folder that the test may change."""
+    tmp = tempfile.TemporaryDirectory()
+    test.addCleanup(tmp.cleanup)
+    root = Path(tmp.name) / name
+    shutil.copytree(FIXTURES / name, root)
+    return root
+
+
 def cli(*args):
     out, err = StringIO(), StringIO()
     with redirect_stdout(out), redirect_stderr(err):
@@ -23,7 +32,7 @@ def cli(*args):
 class Clean(unittest.TestCase):
     def test_no_findings(self):
         code, out, _ = cli("-s", FIXTURES / "clean", "run", "--dry-run")
-        self.assertEqual((code, out.strip()), (0, "0 open: 0 BREAKS THE STORY, 0 DISTRACTS, 0 SMALL"))
+        self.assertEqual((code, out.strip().splitlines()[0]), (0, "0 open: 0 BREAKS THE STORY, 0 DISTRACTS, 0 SMALL"))
 
 
 class Faulty(unittest.TestCase):
@@ -60,8 +69,8 @@ class Findings(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "findings.json"
 
-    def finding(self, basis=""):
-        return Finding("picture", "4.2", "candle", "size", "too big", "BREAKS", basis=basis)
+    def finding(self, basis=None):
+        return Finding("picture", "4.2", "candle", "size", "too big", "BREAKS", basis=basis or {})
 
     def test_repaired_when_no_longer_reported(self):
         ledger = Ledger(self.path)
@@ -73,7 +82,7 @@ class Findings(unittest.TestCase):
 
     def test_eyes_that_miss_it_on_the_same_picture_have_not_repaired_it(self):
         ledger = Ledger(self.path)
-        ledger.merge([self.finding("same")], {("picture", "4"): "same"})
+        ledger.merge([self.finding({"4": "same"})], {("picture", "4"): "same"})
         ledger.merge([], {("picture", "4"): "same"})
         self.assertEqual(len(ledger.with_status("open")), 1)
         ledger.merge([], {("picture", "4"): "new"})

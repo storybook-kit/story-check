@@ -1,0 +1,32 @@
+[[place]]
+id = "way-home"
+left_to_right = ["mill", "stream", "stairs", "blue-door"]
+one_way = true
+leads_to = ["kitchen"]
+rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05, words = "He always goes home from left to right." }
+
+[[place.landmark]]
+id = "mill"
+look = "a windmill with a red roof"
+
+[[place.landmark]]
+id = "stream"
+look = "a stream crossing the grass"
+color = ["blue"]
+rule = { id = "STREAM", source = "owner", date = 2026-01-05 }
+
+[[place.landmark]]
+id = "stairs"
+look = "stone stairs"
+count = 3
+rule = { id = "THREE-STAIRS", source = "script", date = 2026-01-05 }
+
+[[place.landmark]]
+id = "blue-door"
+look = "a blue door"
+
+[[place]]
+id = "kitchen"
+look = "a kitchen with one window and a long table"
+approved = "sheets/kitchen.png"
+rule = { id = "KITCHEN", source = "owner", date = 2026-01-05 }

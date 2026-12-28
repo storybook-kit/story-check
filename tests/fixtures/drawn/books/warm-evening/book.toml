@@ -1,0 +1,5 @@
+# A text with planted faults for the two checkers that read: `script` and `words`.
+story = "warm-evening"
+text = "story.md"
+readers = "children of 3 to 5"
+reading_grade_max = 3

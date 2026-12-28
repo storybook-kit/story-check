@@ -1,0 +1,95 @@
+{
+ "question": "picture-4",
+ "pages": [
+  "4"
+ ],
+ "fingerprint": "9c0d67b8e3f7ed60dd0a658172e00e921749dd0feabc3e50e8502e4507a4f2a2",
+ "images": {
+  "4.png": "0068cf7d0c269f6113032c74e28b16d9192d99a4f7ffbf45fdc40332caf2259f"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0518488,
+ "answer": {
+  "panels": [
+   {
+    "panel": 1,
+    "characters": [
+     {
+      "who": "nib",
+      "box": [
+       303,
+       480,
+       566,
+       681
+      ],
+      "whole": true,
+      "facing": "right",
+      "pose": "standing",
+      "wet": false,
+      "holds": []
+     }
+    ],
+    "things": [
+     {
+      "what": "candle",
+      "box": [
+       200,
+       618,
+       241,
+       681
+      ],
+      "whole": true,
+      "depth": "same",
+      "state": "lit, short, standing on the grass"
+     }
+    ],
+    "others": [],
+    "letters": [],
+    "setting": [
+     {
+      "what": "stairs",
+      "box": [
+       620,
+       530,
+       1200,
+       681
+      ],
+      "color": "gray",
+      "count": 5
+     },
+     {
+      "what": "blue-door",
+      "box": [
+       980,
+       300,
+       1111,
+       528
+      ],
+      "color": "blue",
+      "count": 1
+     }
+    ],
+    "pairs": [
+     {
+      "a": "candle",
+      "b": "nib",
+      "relations": [
+       "left-of",
+       "beside"
+      ]
+     },
+     {
+      "a": "nib",
+      "b": "stairs",
+      "relations": [
+       "left-of",
+       "beside"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

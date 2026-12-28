@@ -1,0 +1,5 @@
+[[edition]]
+id = "storybook"
+words_per_page = [0, 25]
+balloons_per_picture = 1
+rule = { id = "STORYBOOK-WORDS", source = "owner", date = 2026-01-05 }

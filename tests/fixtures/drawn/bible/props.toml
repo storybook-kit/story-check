@@ -1,0 +1,7 @@
+[[prop]]
+id = "candle"
+look = "a cream candle, measured with its flame"
+against = "nib"
+size = "only-shrinks"
+sheds = true
+rule = { id = "CANDLE", source = "script", date = 2026-01-05, words = "It burns down all the way home." }
