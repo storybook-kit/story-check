@@ -268,6 +268,14 @@ class Decisions(unittest.TestCase):
             cli("-s", root, "run", "long-candle/good", "--eyes", "--again", "--checker", "reader")
         self.assertEqual(run(), [])
 
+    def test_the_reader_sees_the_pages_in_the_order_of_the_table(self):
+        edition = book.load(copy_of(self, "drawn"), "long-candle").editions["good"]
+        one, two, three, *_ = edition.pages.values()
+        edition.pages = {"cover": one, "1": two, "closing": three}
+        q = reader.question(edition)
+        self.assertEqual((q.pages, q.images), (["cover", "1", "closing"], [one, two, three]))
+        self.assertIn("named, in order: cover, 1, closing.", q.prompt)
+
     def test_a_reader_who_names_two_pages_means_the_first(self):
         edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
         problem = {"at": "3, 4", "also": [], "kind": "other", "about": "", "wrong": "w", "believes": "b", "repair": "r", "grade": "SMALL"}

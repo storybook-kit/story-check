@@ -73,7 +73,7 @@ Measured sizes are read from boxes drawn by eye, good to about a quarter. They a
 | `bible/questions.toml` | questions with their options and the expected answers, each written once and asked only where a picture's row, a prop or a part of a place names it: `questions = ["ID"]` |
 | `bible/timeline.toml` | each story's date, season, stages, home and volume; words that may not appear before a date |
 | `books/BOOK/book.toml` | which story it is, and where its text is |
-| `books/BOOK/EDITION/state.toml` | one row for each picture |
+| `books/BOOK/EDITION/state.toml` | one row for each picture; `[edition.pages]` names the finished pages, in the order in which a reader turns them |
 
 Every rule has an `id`, a `source` and a `date`, and a finding names the rule it breaks. A rule with `may_bend = true` can be broken on purpose: the picture says `bends = { RULE-ID = "why" }`.
 
