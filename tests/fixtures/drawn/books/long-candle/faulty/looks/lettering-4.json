@@ -1,0 +1,22 @@
+{
+ "question": "lettering-4",
+ "pages": [
+  "4"
+ ],
+ "fingerprint": "8836f020462b861dcfdcf5afdc3efef7aee25d18fdae4762a06427bd40f4f508",
+ "images": {
+  "4.png": "928bbe48000e697ed8a89f89bcd82e59b1281411bc0c22da1376850e4b99c908"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0401956,
+ "answer": {
+  "writing": [
+   {
+    "text": "He walked until he was dry. Then there was a blue door, with tree stairs up to it. The candle was not so long any more.",
+    "where": "caption"
+   }
+  ]
+ }
+}

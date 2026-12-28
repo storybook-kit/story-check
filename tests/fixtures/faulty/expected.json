@@ -23,7 +23,11 @@
   ["", "first-frost: lighthouse", "home", "BREAKS", "LIGHTHOUSE"],
   ["", "first-frost: season", "season", "DISTRACTS", ""],
   ["", "first-frost: volume", "volume", "BREAKS", "VOL-1"],
-  ["", "first-frost", "order", "DISTRACTS", ""]
+  ["", "first-frost", "order", "DISTRACTS", ""],
+  ["", "burrow-passage: red-door", "door", "BREAKS", "PASSAGE"],
+  ["", "burrow-passage: red-door color", "part", "BREAKS", "PASSAGE"],
+  ["", "burrow-passage: burrow-outside", "layout", "BREAKS", "PASSAGE"],
+  ["", "burrow-passage: burrow-room", "layout", "BREAKS", "PASSAGE"]
  ],
  "script": [
   ["", "NO-SNOW-YET", "watch", "BREAKS", "NO-SNOW-YET"],

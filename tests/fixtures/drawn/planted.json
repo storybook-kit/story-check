@@ -14,6 +14,7 @@
  {"book": "warm-evening", "edition": "", "checker": "script", "at": "", "kind": "contradiction", "fault": "a stream freezes in July"},
  {"book": "warm-evening", "edition": "", "checker": "words", "at": "", "kind": "stumble", "fault": "a tongue-twister"},
  {"book": "warm-evening", "edition": "", "checker": "words", "at": "", "kind": "too-hard", "fault": "perspicacity"},
- {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "too-many", "fault": "27 words on a page for 25"},
- {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "balloons", "fault": "three balloons for one"}
+ {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "too-many", "fault": "27 words on a page for 26"},
+ {"book": "warm-evening", "edition": "first", "checker": "words", "at": "1", "kind": "balloons", "fault": "three balloons for one"},
+ {"book": "long-candle", "edition": "faulty", "checker": "lettering", "at": "4", "kind": "differs", "fault": "tree stairs"}
 ]

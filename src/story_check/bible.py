@@ -166,6 +166,12 @@ def _cross_check(b, problems):
         for other in p.get("leads_to", []):
             if other not in b.places:
                 problems.append(f"place {p['id']}: leads to {other}, which is not a place")
+        if p.get("home") and p["home"] not in b.places:
+            problems.append(f"place {p['id']}: home {p['home']} is not a place")
+        for part in p.get("landmark", []):
+            for other in part.get("joins", []):
+                if other not in b.places:
+                    problems.append(f"place {p['id']}: {part.get('id')} joins {other}, which is not a place")
     for p in b.props.values():
         if p.get("size", "any") not in SIZE_WAYS:
             problems.append(f"prop {p['id']}: size is not one of {', '.join(SIZE_WAYS)}")
@@ -178,6 +184,15 @@ def _cross_check(b, problems):
         problems.append("series: every volume needs its own number")
     for v in b.volumes:
         _check_span(v, f"volume {v.get('number')}", problems)
+    for i, line in enumerate(b.series.get("volumes", {}).get("print", []), 1):
+        where = f"series: volumes.print {i}"
+        if not line.get("page") or not line.get("text"):
+            problems.append(f"{where}: needs page and text")
+            continue
+        try:
+            line["text"].format(number=1, title="")
+        except (KeyError, IndexError, ValueError, AttributeError):
+            problems.append(f"{where}: {line['text']!r} may use {{number}} and {{title}} and no other braces")
     for s in b.stories.values():
         where = f"story {s['id']}"
         if "date" not in s:

@@ -1,7 +1,7 @@
 """The words checker: limits an edition sets for its words, measured; and an agent that reads the text aloud.
 
 Limits come from the edition's entry in style.toml and are only checked where they are given: a comic for every age has no
-reading grade. A row's `words` is what the reader sees in that picture, `balloons` how many balloons it has.
+reading grade. A row's `words` is what the reader sees in that picture (one text or a list), `balloons` how many balloons it has.
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 
 from .eyes import Question
 from .findings import Finding, page_of
-from .picture import TEXT, _choice, _list, _object
+from .schema import TEXT, array, choice, obj
 
 CHECKER = "words"
 KINDS = ("stumble", "repetition", "double-meaning", "too-hard", "unclear", "more-than-one-idea", "against-picture")
@@ -55,7 +55,8 @@ def check_edition(bible, edition):
     pages, out = {}, []
     for row in edition.pictures:
         if "words" in row:
-            pages[page_of(row["at"])] = pages.get(page_of(row["at"]), 0) + count(row["words"])
+            words = row["words"] if isinstance(row["words"], str) else " ".join(row["words"])
+            pages[page_of(row["at"])] = pages.get(page_of(row["at"]), 0) + count(words)
         most = style.get("balloons_per_picture")
         if most and row.get("balloons", 0) > most:
             out.append(Finding(CHECKER, row["at"], "balloons", "balloons", f"{row['balloons']} balloons; the limit is {most}", "DISTRACTS",
@@ -94,8 +95,8 @@ def question(bible, book):
               "should not; a word too hard for its listeners; a sentence that can be misunderstood; a second idea that pulls away from the first. "
               "A refrain, a joke and a deliberate rhythm are not faults. An empty list is a good answer. "
               f"BREAKS: it cannot be printed so; DISTRACTS: a listener stops; SMALL: a matter of polish.\n\n<text>\n{text}\n</text>")
-    return Question("words", prompt, [], _object(places=_list(_object(words=TEXT, kind=_choice(KINDS), wrong=TEXT, better=TEXT,
-                                                                       grade=_choice(("BREAKS", "DISTRACTS", "SMALL"))))))
+    return Question("words", prompt, [], obj(places=array(obj(words=TEXT, kind=choice(KINDS), wrong=TEXT, better=TEXT,
+                                                                       grade=choice(("BREAKS", "DISTRACTS", "SMALL"))))))
 
 
 def check_answer(answer):

@@ -118,8 +118,9 @@ class Eyes:
         costs = (self._read(p).get("cost_usd") for p in self.folder.glob("*.json"))
         return [c for c in costs if c is not None]
 
-    def ask(self, q):
-        answer = self.kept(q)
+    def ask(self, q, again=False):
+        """The kept answer, or a new one; `again` asks although one is kept, and keeps the new one."""
+        answer = None if again else self.kept(q)
         if answer is not None:
             return answer
         # the agent sees a folder with nothing but the pictures, under names that say nothing

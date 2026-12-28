@@ -1,0 +1,22 @@
+{
+ "question": "lettering-2",
+ "pages": [
+  "2"
+ ],
+ "fingerprint": "03efa0dc7f027ea4c8df4c7705c78ed9b3ff1ef34b60869afb620607206d65b4",
+ "images": {
+  "2.png": "deeacb2b409937999a5ec5c5b073d5a93d5a54e1bec27887bd0883f3f64aca27"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.039939999999999996,
+ "answer": {
+  "writing": [
+   {
+    "text": "He came to the stream. Wax ran down the candle, drip, drip.",
+    "where": "caption"
+   }
+  ]
+ }
+}

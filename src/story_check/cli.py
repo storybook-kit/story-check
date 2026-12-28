@@ -21,6 +21,8 @@ def line(rec):
         parts.append(f"    a reader would believe: {rec['believes']}")
     if rec["repair"]:
         parts.append(f"    repair: {rec['repair']}")
+    if rec.get("decided"):
+        parts.append(f"    decided by {rec['decided']['by']}, {rec['decided']['date']}: {rec['decided']['repair']}")
     if rec.get("key"):
         parts.append(f"    id: {rec['key']}")
     return "\n".join(parts)
@@ -52,6 +54,8 @@ def _reviews(b, args, targets):
 
 def cmd_run(args):
     b = bibles.load(args.series)
+    if args.again and not args.eyes:
+        raise ValueError("--again needs --eyes")
     report, due, spent, failed = [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]
@@ -66,7 +70,7 @@ def cmd_run(args):
             name = f"{book.id}/{edition}".rstrip("/")
             if args.eyes:
                 try:
-                    failed += [f"{name} {w}" for w in review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True))]
+                    failed += [f"{name} {w}" for w in review.ask(lambda text: print(f"looking: {name} {text}", file=sys.stderr, flush=True), args.again)]
                 except EyesError as e:
                     failed.append(f"{name}: {e}")
                     args.eyes = False       # the agent itself does not work: the next question would fail too
@@ -151,6 +155,14 @@ def cmd_decline(args):
     return 0
 
 
+def cmd_decide(args):
+    ledger = _ledger(args)
+    ledger.decide(args.id, args.by, args.repair)
+    ledger.save()
+    print(f"{args.id} stays open until this is done: {args.repair}")
+    return 0
+
+
 def cmd_findings(args):
     ledger = _ledger(args)
     recs = ledger.with_status(args.status) if args.status != "all" else ranked(ledger.records.values())
@@ -201,6 +213,9 @@ def cmd_find(args):
 
 
 def _note(rec):
+    if rec["kind"] == "preview":
+        return (f"{rec['book']} {rec['product']}, preview {rec['number']}, {rec['date']}, seen by {rec['seen_by']}\n"
+                f"    what: {rec['public_note']}\n    why: {rec['reason']}")
     return (f"{rec['book']} {rec['product']}, release {rec['number']} (edition {rec['edition']}, {rec['kind']}), {rec['date']}, {rec['channel']}\n"
             f"    for buyers: {rec['public_note']}\n    why: {rec['reason']}")
 
@@ -219,11 +234,30 @@ def _released(args):
     return book, done
 
 
+def _kept(args):
+    """The book, and every release and preview of the product a command is about."""
+    book_id, product = _split(args.target)
+    book = books.load(args.series, book_id)
+    done, shown = releases.load(book, product), releases.previews(book, product)
+    if not done and not shown:
+        raise ValueError(f"{args.target} has no release and no preview")
+    return book, done, shown
+
+
+def cmd_release_preview(args):
+    b, book, edition = _one(args)
+    rec = releases.preview(book, edition, date=args.date, seen_by=args.seen_by, public_note=args.note, reason=args.why, files=args.file or (),
+                           outside_number=args.outside_number, gate=_closed(b, book, edition),
+                           findings=Ledger(edition.folder / "findings.json").records.values())
+    _say(args, rec, _note(rec))
+    return 0
+
+
 def cmd_release_record(args):
     b, book, edition = _one(args)
-    last = releases.load(book, releases.product_of(edition))
+    last = releases.latest(book, releases.product_of(edition))
     # what this release repairs was found in the edition before it
-    before = book.editions.get(last[-1]["edition_folder"], edition) if last else edition
+    before = book.editions.get(last["edition_folder"], edition) if last else edition
     found = Ledger(before.folder / "findings.json").records or Ledger(edition.folder / "findings.json").records
     rec = releases.record(book, edition, kind=args.kind, channel=args.channel, date=args.date, approved_by=args.approved_by, public_note=args.note,
                           reason=args.why, files=args.file or (), isbn=args.isbn, outside_number=args.outside_number, gate=_closed(b, book, edition),
@@ -234,28 +268,30 @@ def cmd_release_record(args):
 
 def cmd_release_case(args):
     _, book, edition = _one(args)
-    done = releases.load(book, releases.product_of(edition))
-    if not done:
-        raise ValueError(f"{args.target} has no earlier release to compare with")
-    before = book.editions.get(done[-1]["edition_folder"], edition)
-    diff = releases.case(done[-1], releases.draft(book, edition), list(Ledger(before.folder / "findings.json").records.values()), args.out, args.series)
+    last = releases.latest(book, releases.product_of(edition))
+    if not last:
+        raise ValueError(f"{args.target} has no earlier release or preview to compare with")
+    before = book.editions.get(last["edition_folder"], edition)
+    diff = releases.case(last, releases.draft(book, edition), list(Ledger(before.folder / "findings.json").records.values()), args.out, args.series)
     _say(args, diff, f"{args.out}: {len(diff['changed'])} changed, {len(diff['added'])} added, {len(diff['removed'])} removed. "
          "Whether that is a correction or a new edition is the owner's decision.")
     return 0
 
 
 def cmd_release_list(args):
-    _, done = _released(args)
-    _say(args, {"releases": done}, "\n".join(map(_note, done)))
+    _, done, shown = _kept(args)
+    _say(args, {"releases": done, "previews": shown}, "\n".join(map(_note, shown + done)))
     return 0
 
 
 def cmd_release_check(args):
-    _, done = _released(args)
+    _, done, shown = _kept(args)
     bad = {r["number"]: found for r in done if (found := releases.problems(r, args.series))}
-    _say(args, {"checked": len(done), "problems": bad},
-         "\n".join(f"release {n}: {p}" for n, found in bad.items() for p in found) or f"{len(done)} releases can be made again exactly.")
-    return 1 if bad else 0
+    gone = {r["number"]: found for r in shown if (found := releases.problems(r, args.series))}
+    lines = [f"{what} {n}: {p}" for what, those in (("release", bad), ("preview", gone)) for n, found in those.items() for p in found]
+    _say(args, {"checked": len(done), "problems": bad, "previews_checked": len(shown), "preview_problems": gone},
+         "\n".join(lines) or f"{len(done)} releases and {len(shown)} previews can be made again exactly.")
+    return 1 if bad or gone else 0
 
 
 def cmd_release_compare(args):
@@ -297,10 +333,17 @@ def _release_parsers(parent):
     r.add_argument("--isbn")
     r.add_argument("--outside-number", help="the printer's or shop's own number")
     r.add_argument("--past", action="store_true", help="it is out already: record it although the gate is closed")
+    v = add("preview", cmd_release_preview, "write down what somebody was shown before it could be bought", "BOOK/EDITION")
+    v.add_argument("--date", required=True, help="YYYY-MM-DD")
+    v.add_argument("--seen-by", required=True)
+    v.add_argument("--note", required=True, help="what was shown")
+    v.add_argument("--why", required=True, help="why it was shown, or why it is replaced")
+    v.add_argument("--file", action="append", type=Path, help="a file that was shown; may be repeated")
+    v.add_argument("--outside-number", help="the number it had where it was shown")
     c = add("case", cmd_release_case, "every changed page before and after, for the owner's decision", "BOOK/EDITION")
     c.add_argument("--out", type=Path, required=True, help="the HTML page to write")
-    add("list", cmd_release_list, "every release of a product", "BOOK/PRODUCT")
-    add("check", cmd_release_check, "exit 0 when every release can still be made again exactly", "BOOK/PRODUCT")
+    add("list", cmd_release_list, "every release and preview of a product", "BOOK/PRODUCT")
+    add("check", cmd_release_check, "exit 0 when every release and preview can still be made again exactly", "BOOK/PRODUCT")
     m = add("compare", cmd_release_compare, "the pages that differ between two releases", "BOOK/PRODUCT")
     m.add_argument("--old", type=int, required=True)
     m.add_argument("--new", type=int, required=True)
@@ -318,6 +361,7 @@ def parser():
     r = sub.add_parser("run", help="check a book, one of its editions, or the whole series")
     r.add_argument("--dry-run", action="store_true", help="write no findings")
     r.add_argument("--eyes", action="store_true", help="ask an agent to look at every page that is due; costs money or usage")
+    r.add_argument("--again", action="store_true", help="with --eyes: ask again although nothing changed; what an earlier look found stays open")
     n = sub.add_parser("plan", help="list the questions run --eyes would ask; costs nothing")
     for x, act in ((r, cmd_run), (n, cmd_plan)):
         x.add_argument("target", nargs="?", help="BOOK or BOOK/EDITION; the whole series when left out")
@@ -345,6 +389,12 @@ def parser():
     f.add_argument("target")
     f.add_argument("--status", choices=("open", "repaired", "declined", "all"), default="open")
     f.set_defaults(run=cmd_findings)
+    c = sub.add_parser("decide", help="write down which repair will be made; the finding stays open until it is seen")
+    c.add_argument("target", metavar="BOOK[/EDITION]")
+    c.add_argument("id")
+    c.add_argument("--by", required=True)
+    c.add_argument("--repair", required=True)
+    c.set_defaults(run=cmd_decide)
     d = sub.add_parser("decline", help="close a finding without a repair")
     d.add_argument("target")
     d.add_argument("id")

@@ -7,9 +7,10 @@ from __future__ import annotations
 from .bible import GRADES
 from .eyes import Question
 from .findings import Finding, page_of, place_key
-from .picture import TEXT, _choice, _list, _object
+from .schema import TEXT, array, choice, obj
 
 CHECKER = "reader"
+COMPARED = "reader-compared"      # the question that follows from the reader's answer
 KINDS = ("order", "place", "object", "size", "who", "wet-or-dry", "side", "cause", "words", "drawing", "other")
 MARKS = {"BREAKS": "a reader follows a wrong story, or none", "DISTRACTS": "a reader stops and wonders", "SMALL": "only a second look finds it"}
 
@@ -31,9 +32,9 @@ def question(edition):
     if edition.info.get("shown"):
         # how the pages lie, such as "each image is one page; facing pages are one picture"; never what they mean
         prompt += " " + edition.info["shown"]
-    schema = _object(story=TEXT, pictures=_list(_object(at=TEXT, happens=TEXT)),
-                     problems=_list(_object(at=TEXT, also=_list(TEXT), kind=_choice(KINDS), about=TEXT, wrong=TEXT, believes=TEXT, repair=TEXT,
-                                            grade=_choice(GRADES))))
+    schema = obj(story=TEXT, pictures=array(obj(at=TEXT, happens=TEXT)),
+                     problems=array(obj(at=TEXT, also=array(TEXT), kind=choice(KINDS), about=TEXT, wrong=TEXT, believes=TEXT, repair=TEXT,
+                                            grade=choice(GRADES))))
     return Question("reader", prompt, [edition.pages[p] for p in pages], schema, pages)
 
 
@@ -46,7 +47,7 @@ def comparison(book, account):
               "The pages may tell it in other words, and may leave out what a storyteller says: that is no fault. List only events, causes or endings of the "
               "written story that this reader understood wrongly or missed, so that the story no longer works for them. `at` is the panel in the reader's "
               f"account where it went wrong.\n\n<story>\n{book.text}\n</story>\n\n<reader>\n{told}\n</reader>")
-    return Question("reader-compared", prompt, [], _object(missed=_list(_object(at=TEXT, event=TEXT, understood=TEXT, grade=_choice(GRADES)))),
+    return Question(COMPARED, prompt, [], obj(missed=array(obj(at=TEXT, event=TEXT, understood=TEXT, grade=choice(GRADES)))),
                     account and sorted({page_of(p["at"]) for p in account["pictures"]}, key=place_key))
 
 
@@ -55,6 +56,7 @@ def check(edition, account, compared=None):
     known = {r["at"] for r in edition.pictures} | set(edition.pages)
 
     def add(at, kind, **rest):
+        at = at.split(",")[0].strip()      # "4, 5" and "4," are about page 4 first
         # a reader's own words change from one reading to the next, so the key is made of place and kind
         n = seen[at, kind] = seen.get((at, kind), 0) + 1
         out.append(Finding(CHECKER, at if at in known else page_of(at), kind if n == 1 else f"{kind} {n}", kind, **rest))

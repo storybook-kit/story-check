@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest import mock
 
 from story_check import bible, book, records, releases, store
 from test_checks import cli, copy_of
@@ -113,6 +114,40 @@ class Releases(unittest.TestCase):
         code, _, err = cli("-s", self.root, "release", "check", "long-candle/storybook")
         self.assertEqual(code, 2)
         self.assertIn("update story-check", err)
+
+    def test_a_book_may_be_a_link_to_another_disk(self):
+        there = copy_of(self, "drawn") / "art"
+        (self.root / "books/long-candle").rename(there)
+        (self.root / "books/long-candle").symlink_to(there)
+        bk = book.load(self.root, "long-candle")
+        self.assertEqual(releases.pages(bk.editions["good"])["2"]["file"], "books/long-candle/good/2.png")
+
+    def test_a_preview_is_kept_and_is_no_release(self):
+        code, out, err = cli("-s", self.root, "release", "preview", "long-candle/faulty", "--date", "2026-01-02", "--seen-by", "the owner",
+                             "--note", "A first look.", "--why", "Replaced: the candle grows.")
+        self.assertEqual((code, out.splitlines()[0]), (0, "long-candle storybook, preview 1, 2026-01-02, seen by the owner"), err)
+        self.assertEqual(cli("-s", self.root, "release", "access", "long-candle/storybook", "--bought", 1)[0], 2)
+        self.assertIn("5 changed", cli("-s", self.root, "release", "case", "long-candle/good", "--out", self.root / "case.html")[1])
+        rec = self.record()
+        self.assertEqual((rec["number"], rec["kind"], rec["changes"]["changed"]), (1, "first", ["1", "2", "3", "4", "5"]))
+        code, out, _ = cli("-s", self.root, "release", "check", "long-candle/storybook")
+        self.assertEqual((code, out), (0, "1 releases and 1 previews can be made again exactly.\n"))
+        with self.assertRaises(releases.ReleaseError):
+            releases.preview(*self.edition(), date="2026-01-03", seen_by=" ", public_note="x", reason="y")
+
+    def test_a_release_cut_off_is_named(self):
+        self.record()
+        for text, says in (("", "cut off"), ('{"number": 1', "put it back from a copy")):
+            (self.root / "books/long-candle/releases/storybook/1.json").write_text(text)
+            code, _, err = cli("-s", self.root, "release", "list", "long-candle/storybook")
+            self.assertEqual(code, 2)
+            self.assertIn(says, err)
+
+    def test_a_disk_without_hard_links_will_do(self):
+        with mock.patch("os.link", side_effect=PermissionError("not permitted")):
+            self.assertEqual(self.record()["number"], 1)
+            with self.assertRaises(FileExistsError):
+                store.write_json(self.root / "books/long-candle/releases/storybook/1.json", {}, new=True)
 
     def test_a_release_is_not_written_over(self):
         path = self.root / "1.json"

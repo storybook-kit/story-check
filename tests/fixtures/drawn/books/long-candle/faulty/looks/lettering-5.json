@@ -1,0 +1,26 @@
+{
+ "question": "lettering-5",
+ "pages": [
+  "5"
+ ],
+ "fingerprint": "2d2653af21b07d9bdc7e6a71ed82e6e9b56ee98f2973dc2a21d170202b9d7ce6",
+ "images": {
+  "5.png": "88a1a7f7a86a9e68bcd088c552d86ab332d48ea7193fe1ae1037cca72ccd258c"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-28",
+ "cost_usd": 0.0409112,
+ "answer": {
+  "writing": [
+   {
+    "text": "Indoors, Nib blew the candle out, to keep what was left. \"It was longer,\" he said. \"I believe you,\" said Odd.",
+    "where": "caption"
+   },
+   {
+    "text": "BREAD 5c",
+    "where": "sign-in-the-art"
+   }
+  ]
+ }
+}

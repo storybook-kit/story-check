@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from story_check import bible, book, eyes, picture, review, words
+from story_check import bible, book, eyes, lettering, picture, reader, review, words
 from test_checks import FIXTURES, cli, copy_of
 
 STUB = f"{sys.executable} {Path(__file__).parent / 'agent.py'}"
@@ -41,13 +41,27 @@ class Asking(unittest.TestCase):
         with agent(FIXTURES / "nothing-wrong.json"):
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             first = json.loads(out)
-            self.assertEqual((first["due"], first["cost_usd"]), ([], 6.5))
+            self.assertEqual((first["due"], first["cost_usd"]), ([], 9.0))
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             self.assertEqual(json.loads(out)["cost_usd"], 0)
         page = root / "books/long-candle/good/3.png"
         page.write_bytes(page.read_bytes() + b"changed")
         _, out, _ = cli("-s", root, "plan", "long-candle/good")
-        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "likeness-nib-3", "reader"])
+        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "lettering-3", "likeness-nib-3", "reader"])
+
+    def test_a_second_reading_that_misses_a_fault_does_not_close_it(self):
+        root = copy_of(self, "drawn")
+        story = root / "books/warm-evening/story.md"
+        def wrong():
+            _, out, _ = cli("-s", root, "findings", "warm-evening")
+            return "frozen in the night" in out
+        cli("-s", root, "run", "warm-evening")
+        with agent(FIXTURES / "nothing-wrong.json"):
+            cli("-s", root, "run", "warm-evening", "--eyes", "--again")
+            self.assertTrue(wrong())
+            story.write_text(story.read_text().replace("had frozen in the night", "was low"))
+            cli("-s", root, "run", "warm-evening", "--eyes")
+            self.assertFalse(wrong())
 
     def test_no_answer_is_never_a_pass(self):
         root = copy_of(self, "drawn")
@@ -115,6 +129,58 @@ class Asking(unittest.TestCase):
         self.assertNotEqual(code, 2, err)
 
 
+class Again(unittest.TestCase):
+    def test_every_question_is_put_once(self):
+        root = copy_of(self, "drawn")
+        b, bk = bible.load(root), book.load(root, "long-candle")
+        r = review.Review(b, bk, bk.editions["good"])
+        put = []
+        with agent(FIXTURES / "nothing-wrong.json"):
+            r.ask(put.append, again=True)
+        names = [p.split(":")[0] for p in put]
+        self.assertEqual(sorted(names), sorted(set(names)))
+        self.assertIn(reader.COMPARED, names)
+
+    def test_it_needs_eyes(self):
+        code, _, err = cli("-s", copy_of(self, "drawn"), "run", "long-candle/good", "--again")
+        self.assertEqual(code, 2)
+        self.assertIn("--again needs --eyes", err)
+
+
+class Printed(unittest.TestCase):
+    def test_a_line_that_cannot_be_filled_in_is_named(self):
+        root = copy_of(self, "drawn")
+        with open(root / "bible/series.toml", "a") as f:
+            f.write('\n[[volumes.print]]\npage = "back"\ntext = "Vol. {titel}"\n')
+        code, _, err = cli("-s", root, "bible")
+        self.assertEqual(code, 2)
+        self.assertIn("{titel}", err)
+
+
+class Decisions(unittest.TestCase):
+    def test_a_decided_repair_keeps_the_finding_open(self):
+        root = copy_of(self, "drawn")
+        _, out, _ = cli("-s", root, "--json", "run", "long-candle/faulty")
+        key = json.loads(out)["findings"][0]["key"]
+        self.assertEqual(cli("-s", root, "decide", "long-candle/faulty", key, "--by", "Ann", "--repair", "Shorten it.")[0], 0)
+        cli("-s", root, "run", "long-candle/faulty")
+        rec = next(f for f in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty")[1])["findings"] if f["key"] == key)
+        self.assertEqual((rec["status"], rec["decided"]["repair"]), ("open", "Shorten it."))
+
+    def test_only_an_open_finding_can_be_decided(self):
+        root = copy_of(self, "drawn")
+        key = json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["findings"][0]["key"]
+        cli("-s", root, "decline", "long-candle/faulty", key, "--by", "Ann", "--reason", "Meant.")
+        code, _, err = cli("-s", root, "decide", "long-candle/faulty", key, "--by", "Ann", "--repair", "Shorten it.")
+        self.assertEqual(code, 2)
+        self.assertIn("is declined, not open", err)
+
+    def test_a_reader_who_names_two_pages_means_the_first(self):
+        edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
+        problem = {"at": "3, 4", "also": [], "kind": "other", "about": "", "wrong": "w", "believes": "b", "repair": "r", "grade": "SMALL"}
+        self.assertEqual(reader.check(edition, {"problems": [problem]})[0].at, "3")
+
+
 class Gate(unittest.TestCase):
     def test_open_for_the_good_edition(self):
         code, out, _ = cli("-s", copy_of(self, "drawn"), "gate", "long-candle/good")
@@ -154,6 +220,34 @@ class Drawn(unittest.TestCase):
         found = {(f["book"], f["edition"], f["checker"], f["at"], f["kind"]) for f in self.results()}
         for fault in json.loads((FIXTURES / "drawn/planted.json").read_text()):
             self.assertIn(tuple(fault[k] for k in ("book", "edition", "checker", "at", "kind")), found, fault["fault"])
+
+
+class Lettering(unittest.TestCase):
+    def found(self, words, *writing, volume=None):
+        b = bible.load(FIXTURES / "drawn")
+        b.series["volumes"]["print"] = [{"page": "back", "text": "Vol. {number}: {title}"}]
+        page = book.Edition("e", Path("."), volume=volume, pages={"back": Path("x")}, pictures=[{"at": "back", "words": words}])
+        answer = {"writing": [{"text": t, "where": "balloon"} for t in writing]}
+        return [(f.kind, f.grade) for f in lettering.check(b, None, page, {"back": answer})]
+
+    def test_case_punctuation_and_line_breaks_do_not_count(self):
+        self.assertEqual(self.found(["Are you a lamp?", "No."], "ARE YOU A LAMP", "no"), [])
+        self.assertEqual(self.found("Nib sat. He slept.", "Nib sat.", "He slept."), [])
+        self.assertEqual(self.found(["Nib sat.", "He slept."], "Nib sat. He slept."), [])
+
+    def test_a_text_of_signs_alone_is_not_asked_for(self):
+        self.assertEqual(self.found(["?!", "Nib sat."], "Nib sat."), [])
+        self.assertEqual(self.found(["?!", "Nib sat."], "?!", "Nib sat."), [])
+
+    def test_a_misprint_a_gap_and_too_much(self):
+        self.assertEqual(self.found("Three stairs up to it", "Tree stairs up to it"), [("differs", "DISTRACTS")])
+        self.assertEqual(self.found(["Nib sat.", "Good night, moon."], "Nib sat."), [("missing", "BREAKS")])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Good night."), [("extra", "DISTRACTS")])
+
+    def test_the_back_names_the_volume(self):
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Vol. 1: The Small Year", volume=1), [])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", volume=1), [("missing", "DISTRACTS")])
+        self.assertEqual(self.found("Nib sat.", "Nib sat.", "Vol. 1: The Small Year", volume=2)[0][0], "missing")
 
 
 class Sizes(unittest.TestCase):

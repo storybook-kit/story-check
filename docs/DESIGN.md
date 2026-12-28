@@ -7,7 +7,7 @@ A series keeps its rules as data (the bible). A command checks a book against th
 TOML files, because people can read and edit them and Python reads them without a library. Records that the tool writes are JSON.
 
 ```
-bible/series.toml       name, volumes, which checkers apply
+bible/series.toml       name, volumes and what they print, which checkers apply
 bible/characters.toml   looks by stage, approved pictures, sizes, what never changes, what they know and would never do
 bible/places.toml       order from left to right, objects, counts (steps), seen from outside and inside, from when to when
 bible/props.toml        size and state, and which way they may change
@@ -86,6 +86,7 @@ An agent that is told what to find tends to find it. So the agent with eyes neve
 | `series` | stories with each other: stages, homes, returning things, volumes | no |
 | `reader` | the pages alone, read by someone who has not seen the script; then laid beside the script | yes |
 | `words` | reading age (each edition says its own; a comic for every age has none), repetition, lettering limits, words against state; double meanings, reading aloud | partly |
+| `lettering` | the writing on the page, copied by an agent that does not know the script, against the script and the volume's lines | yes |
 | `rights` | privacy words, faces, signs and letters in the art; hands over to existing checks | partly |
 
 A finding has page and panel, checker, rule id, what is wrong, what a reader would believe, the smallest repair, and a grade: BREAKS THE STORY, DISTRACTS or SMALL. It is `open` until a new version of the picture has been looked at and no longer shows it, or it is `declined` with a reason and a name.
@@ -107,7 +108,7 @@ A finding has page and panel, checker, rule id, what is wrong, what a reader wou
 
 The manual does not say when a mended picture is "significant". That is the owner's decision each time: the tool brings the case with both pictures side by side, and stores the answer and its reason.
 
-**What a buyer may open** is the owner's rule, stored with the product. The first rule supported: the edition bought and every later one of the same product. Older editions stay available. A comic, a print or a film of the same story is another product.
+**What a buyer may open** is the owner's rule, stored with the product. The first rule supported: the edition bought and every later one of the same product. Older editions stay available. A preview, shown to somebody before the first release, is kept but is not a release: nobody bought it. A comic, a print or a film of the same story is another product.
 
 ## Not in the first version
 

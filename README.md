@@ -13,6 +13,7 @@ story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not 
 story-check -s SERIES run BOOK/EDITION --eyes    # let it look at those pages
 story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition may be exported
 story-check -s SERIES findings BOOK/EDITION      # what is still open
+story-check -s SERIES decide BOOK/EDITION ID --by NAME --repair "Paint the door blue."
 story-check -s SERIES decline BOOK/EDITION ID --by NAME --reason "It is a dream."
 ```
 
@@ -29,9 +30,11 @@ Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exi
 | Checker | Compares | Agent |
 |---|---|---|
 | `state` | each row of the state table with the rows before it | no |
-| `series`, `script` | the timeline, and a story's text, with the bible | for reading the text |
+| `series` | the timeline with the stages, homes and volumes; and the views of one home that different books show with each other | no |
+| `script` | a story's text with the bible | for reading the text |
 | `picture` | what is on a page with the state table and the bible: who, where, facing, sizes measured from boxes, steps counted, sides | yes |
 | `likeness`, `setting` | a page with the approved picture of a character's stage, or of a place | yes |
+| `lettering` | the writing on a page with the `words` of its rows, and with what each volume prints on its cover, back or last page | yes |
 | `reader` | the finished pages alone, read by somebody who has not seen the text; then that account with the text | yes |
 | `words` | word and balloon limits, reading grade; reading aloud | for reading aloud |
 | `rights` | writing painted into the art | yes |
@@ -50,7 +53,7 @@ On a finished 16-page comic with nine known story breaks, the picture checker fo
 - How size differences are graded was adjusted after the first run on that same comic.
 - The blind reader, which had no such help, saw eight of the nine and called three of them BREAKS THE STORY. So the table is worth its work, and the reader catches what nobody thought to put in it.
 
-An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book.
+An agent does not say the same thing twice. Its small remarks differ from run to run, the plain faults do not. Read DISTRACTS and SMALL as a careful person's opinion, and decline what does not hurt the book. `run --eyes --again` gives you a second reading of what has not changed; it adds to the findings and closes none.
 
 Measured sizes are read from boxes drawn by eye, good to about a quarter. They are only taken where a thing and its ruler are whole and equally far away.
 
@@ -60,7 +63,7 @@ Measured sizes are read from boxes drawn by eye, good to about a quarter. They a
 
 | File | Holds |
 |---|---|
-| `bible/series.toml` | the name, and whether volumes go by story time, by release or not at all |
+| `bible/series.toml` | the name, and whether volumes go by story time, by release or not at all; `[[volumes.print]]` says what every book of a volume prints: `page`, `text` with `{number}` and `{title}`, and `kind` when it holds for one kind of edition |
 | `bible/characters.toml` | each character's stages, with dates, height and look |
 | `bible/places.toml` | what lies left and right of what, where a place leads, its parts with color and count, questions to ask of every picture |
 | `bible/props.toml` | whether a thing may grow or shrink, its size at each station, its states |
@@ -72,9 +75,11 @@ Every rule has an `id`, a `source` and a `date`, and a finding names the rule it
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
-A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair.
+A finding stays open until a later run no longer reports it, or somebody declines it with a name and a reason. One that an agent saw also needs a changed picture or table: looking twice and missing it once is no repair. `decide` writes down which repair will be made, and keeps the finding open until it is seen.
 
-In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. A prop with `needs_reason = true` changes its `state` only where the row says why.
+In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the picture that `likeness` and `setting` compare with, one for all editions or one for each kind (`approved = { comic = "…", storybook = "…" }`). `in_use` does the same for a sheet that pages were made from and that nobody has approved by itself. Places with the same `home` are views of one home, and what one book says of a door must hold in the next: a landmark with `joins = ["yard", "kitchen"]` opens nowhere else, unless a view only sees it from afar (`far = true`).
+
+A prop with `needs_reason = true` changes its `state` only where the row says why.
 
 ## Records and releases
 
@@ -84,6 +89,7 @@ In `characters.toml` and `places.toml`, `approved = "sheets/nib.png"` names the 
 story-check -s SERIES record BOOK/EDITION --made made.json
 story-check -s SERIES find --has blue-door --stage nib:small
 story-check -s SERIES release record BOOK/EDITION --kind first --channel shop --date 2026-01-10 --approved-by Ann --note "The first edition." --why "It is ready."
+story-check -s SERIES release preview BOOK/EDITION --date 2026-01-02 --seen-by Ann --note "The proof." --why "It was shown before it could be bought."
 story-check -s SERIES release case BOOK/EDITION --out case.html
 story-check -s SERIES release list BOOK/PRODUCT          # and check
 story-check -s SERIES release compare BOOK/PRODUCT --old 1 --new 2
@@ -92,7 +98,7 @@ story-check -s SERIES release access BOOK/PRODUCT --bought 1
 
 A product is what a buyer buys: `[edition] product` in state.toml, or the edition's kind. File names are kept from the series' folder where the file lies in it, so a release can be checked on another computer.
 
-`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
+`release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release preview` keeps in the same way what somebody was shown before it could be bought: it has its own numbers, needs no open gate, and no buyer's rights hang on it; the first release is compared with the last preview. `release list` shows both, and `release check` says whether each one can still be made again, `release compare` lists the pages that differ, and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
 
 [docs/DESIGN.md](docs/DESIGN.md) explains why it is built this way, and what it leaves out.
 

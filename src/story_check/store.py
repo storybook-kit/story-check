@@ -18,15 +18,26 @@ def write_json(path, data, new=False):
             f.write(json.dumps(data, indent=1, ensure_ascii=False, default=str) + "\n")
         os.chmod(tmp, 0o644)
         if new:
-            path.open("x").close()      # claims the name on every kind of disk; a hard link would not work on all
+            _publish(tmp, path)
+        else:
+            os.replace(tmp, path)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def _publish(tmp, path):
+    try:
+        os.link(tmp, path)
+    except FileExistsError:
+        raise
+    except OSError:
+        # a disk without hard links: claim the name first, so that for a moment the file is there and empty
+        path.open("x").close()
         try:
             os.replace(tmp, path)
         except OSError:
-            if new:
-                path.unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
             raise
-    finally:
-        Path(tmp).unlink(missing_ok=True)
 
 
 def known(data, path):
@@ -38,12 +49,15 @@ def known(data, path):
 
 def series_of(folder):
     """The series' folder that a book's or an edition's folder lies in."""
-    return next(p.parent for p in Path(folder).resolve().parents if p.name == "books")
+    return next(p.parent for p in Path(folder).absolute().parents if p.name == "books")     # not resolved: a book may be a link to another disk
 
 
 def portable(path, root):
     """A file's name as it is stored: from the series' folder when it lies in it, else from the home folder."""
-    path, root = Path(path).expanduser().resolve(), Path(root).resolve()
+    path = Path(path).expanduser()
+    if path.absolute().is_relative_to(Path(root).absolute()) and ".." not in path.parts:
+        return path.absolute().relative_to(Path(root).absolute()).as_posix()
+    path, root = path.resolve(), Path(root).resolve()
     if path.is_relative_to(root):
         return path.relative_to(root).as_posix()
     home = Path.home().resolve()

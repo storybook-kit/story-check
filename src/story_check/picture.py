@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from .eyes import Question
 from .findings import Finding, page_of
+from .schema import BOX, FLAG, NUMBER, TEXT, array, choice, obj
 from .state import unbent
 
 CHECKER = "picture"
@@ -18,22 +19,6 @@ COLORS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", 
 NEAR = 0.25          # how far a measured size may be from the wanted one, as a part of it: boxes drawn by eye are no better
 UNSEEN = 0.05        # a difference below this part of the ruler's height is not noticed, whatever its proportion
 STRIKING = 0.15      # from this part of the ruler's height on, a thing that may not grow has plainly grown
-
-
-def _object(**properties):
-    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
-
-
-def _list(item):
-    return {"type": "array", "items": item}
-
-
-TEXT, FLAG, NUMBER = {"type": "string"}, {"type": "boolean"}, {"type": "integer"}
-BOX = {"type": "array", "items": NUMBER, "minItems": 4, "maxItems": 4}
-
-
-def _choice(options):
-    return {"type": "string", "enum": list(options)}
 
 
 def _story_date(bible, book):
@@ -102,18 +87,18 @@ def question(bible, book, edition, page):
         lines += [f"- {k}: {q['ask']} ({' / '.join(q['options'])})" for k, q in sorted(asked.items())]
     panel = {
         "panel": NUMBER,
-        "characters": _list(_object(who=_choice(people), box=BOX, whole=FLAG, facing=_choice(FACING), pose=_choice(POSES), wet=FLAG,
-                                    holds=_list(TEXT))),
-        "things": _list(_object(what=_choice(things or ["none"]), box=BOX, whole=FLAG, depth=_choice(("same", "nearer", "farther")),
+        "characters": array(obj(who=choice(people), box=BOX, whole=FLAG, facing=choice(FACING), pose=choice(POSES), wet=FLAG,
+                                    holds=array(TEXT))),
+        "things": array(obj(what=choice(things or ["none"]), box=BOX, whole=FLAG, depth=choice(("same", "nearer", "farther")),
                                 state=TEXT)),
-        "others": _list(TEXT), "letters": _list(TEXT)}
+        "others": array(TEXT), "letters": array(TEXT)}
     if marks:
-        panel["setting"] = _list(_object(what=_choice(marks), box=BOX, color=_choice(COLORS), count=NUMBER))
+        panel["setting"] = array(obj(what=choice(marks), box=BOX, color=choice(COLORS), count=NUMBER))
     if pairs:
-        panel["pairs"] = _list(_object(a=_choice(names), b=_choice(names), relations=_list(_choice(RELATIONS))))
+        panel["pairs"] = array(obj(a=choice(names), b=choice(names), relations=array(choice(RELATIONS))))
     if asked:
-        panel["answers"] = _list(_object(id=_choice(asked), answer=TEXT))
-    return Question(f"picture-{page}", "\n".join(lines), [edition.pages[page]], _object(panels=_list(_object(**panel))), [page])
+        panel["answers"] = array(obj(id=choice(asked), answer=TEXT))
+    return Question(f"picture-{page}", "\n".join(lines), [edition.pages[page]], obj(panels=array(obj(**panel))), [page])
 
 
 def _height(box):
