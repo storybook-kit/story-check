@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, bible as bibles, book as books, records, releases, script
+from . import __version__, bible as bibles, book as books, history, records, releases, script
 from .eyes import EyesError
 from .findings import DECLINED, OPEN, Ledger, ranked
 from .review import READING, SEEING, Review, TextReview
@@ -397,6 +397,28 @@ def cmd_release_check(args):
     return 1 if lines else 0
 
 
+def cmd_release_history(args):
+    book_id, _, product = args.target.partition("/")
+    b, book = bibles.load(args.series), books.load(args.series, book_id)
+    found = {p: history.entries(book, p) for p in history.products(book) if product in ("", p)}
+    if not found:
+        raise ValueError(f"{args.target} has no release and no preview")
+    heading = history.title(b, book)
+    text = history.markdown(heading, found)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+    _say(args, {"title": heading, "products": found, "out": str(args.out) if args.out else None}, f"{args.out} is written." if args.out else text.rstrip("\n"))
+    return 0
+
+
+def cmd_release_agree(args):
+    book, _, _ = _kept(args)
+    those = history.entries(book, _split(args.target)[1])
+    wrong = history.disagreements(those, args.record)
+    _say(args, {"agree": not wrong, "problems": wrong}, "\n".join(p["says"] for p in wrong) or f"The same files as {history.name(those[0])}.")
+    return 1 if wrong else 0
+
+
 def cmd_release_compare(args):
     _, done = _released(args)
     numbers = {r["number"]: r for r in done}
@@ -457,6 +479,10 @@ def _release_parsers(parent):
     c.add_argument("--out", type=Path, required=True, help="the HTML page to write")
     add("list", cmd_release_list, "every release and preview of a product", "BOOK/PRODUCT")
     add("check", cmd_release_check, "exit 0 when every release and preview can still be made again exactly and names a copy outside this computer", "BOOK/PRODUCT")
+    h = add("history", cmd_release_history, "every release and preview in plain words, newest first, as a page to read", "BOOK[/PRODUCT]")
+    h.add_argument("--out", type=Path, help="the Markdown file to write (default: print it)")
+    g = add("agree", cmd_release_agree, "exit 0 when a shop's or printer's own records name the same published files", "BOOK/PRODUCT")
+    g.add_argument("record", nargs="+", type=Path, metavar="FILE", help="a JSON file with `files`, each with its `sha256`; the newest last")
     m = add("compare", cmd_release_compare, "the pages, and the words in the pictures, that differ between two releases", "BOOK/PRODUCT")
     m.add_argument("--old", type=int, required=True)
     m.add_argument("--new", type=int, required=True)

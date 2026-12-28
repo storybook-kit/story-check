@@ -113,6 +113,8 @@ story-check -s SERIES release case BOOK/EDITION --out case.html
 story-check -s SERIES release list BOOK/PRODUCT          # and check
 story-check -s SERIES release compare BOOK/PRODUCT --old 1 --new 2
 story-check -s SERIES release access BOOK/PRODUCT --bought 1
+story-check -s SERIES release history BOOK --out HISTORY.md
+story-check -s SERIES release agree BOOK/PRODUCT shop/1.json shop/2.json
 ```
 
 A product is what a buyer buys: `[edition] product` in state.toml, or the edition's kind. File names are kept from the series' folder where the file lies in it, so a release can be checked on another computer.
@@ -120,6 +122,10 @@ A product is what a buyer buys: `[edition] product` in state.toml, or the editio
 `release record` writes down what was published: number, date, channel, the hash of every page and file, who approved it, what changed for a buyer and why. It is refused while the gate is closed; `--past` records a book that is out already, together with the gate's reasons. A release is never rewritten. `release preview` keeps in the same way what somebody was shown before it could be bought: it has its own numbers, needs no open gate, and no buyer's rights hang on it; the first release is compared with the last preview. `release list` shows both, and `release check` says whether each one can still be made again; `release compare` lists the pages that differ and names the pictures whose balloons, captions or sounds changed, as `release case` does (for a release recorded before the words were kept, both say that it is not known), and `release case` puts changed pages side by side for the owner, who decides whether it is a correction or a new edition. `release access` says which releases the buyer of one may open, by the rule in `series.toml` (`[releases] access = "later-free"` or `"bought-only"`).
 
 A record holds hashes, not the files. `--copy PLACE` on `record` and `preview`, or `release copy` later, writes down where the files are kept outside this computer. `--holds` says which: `pages`, `files` (the published ones), `all`, or `other` for art the record does not list, with a `--note`. `release check` exits 1 while the pages or the files of a release or preview have no such place, also for those recorded before this existed; in JSON they are under `no_copy` and `previews_no_copy`, apart from files that are gone or changed. The tool cannot look at a place: it keeps what it is told. It refuses a path on the disk the book is on, and cannot tell when two disks are in one computer. Write a name or an address, never a link that lets its reader in: the note lies in plain text beside the record.
+
+`release history` puts every release and preview of a book on one page in plain words, the newest first: what changed for a reader, why, which pages, who approved or saw it, the files' sums and where they are kept (with more than four files, how many there are; `--json` lists each with its sum). One whose files have no copy written down says NOT FINISHED. The page is made from the records, so make it again after each one. With `--json`: `title`, `products` (for each product one list, newest first, of the records with `copies` and `no_copy`; `kind` is `preview` for a preview) and `out`, the file written.
+
+`release agree` compares the records with those a shop or printer tool keeps of its own: JSON files with `files`, each with a `sha256`, given oldest first. It exits 1 when one of them names files that no release or preview has, or when the last one names those of an older release than the newest here. With `--json`: `agree`, and `problems` with `file`, `kind` (`unknown-files` or `older-than-newest`) and `says`.
 
 [docs/DESIGN.md](docs/DESIGN.md) explains why it is built this way, and what it leaves out.
 
