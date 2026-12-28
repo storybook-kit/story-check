@@ -108,7 +108,7 @@ A finding has page and panel, checker, rule id, what is wrong, what a reader wou
 
 The manual does not say when a mended picture is "significant". That is the owner's decision each time: the tool brings the case with both pictures side by side, and stores the answer and its reason.
 
-**What a buyer may open** is the owner's rule, stored with the product. The first rule supported: the edition bought and every later one of the same product. Older editions stay available. A comic, a print or a film of the same story is another product.
+**What a buyer may open** is the owner's rule, stored with the product. The first rule supported: the edition bought and every later one of the same product. Older editions stay available. A preview, shown to somebody before the first release, is kept but is not a release: nobody bought it. A comic, a print or a film of the same story is another product.
 
 ## Not in the first version
 

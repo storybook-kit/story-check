@@ -122,6 +122,19 @@ class Releases(unittest.TestCase):
         bk = book.load(self.root, "long-candle")
         self.assertEqual(releases.pages(bk.editions["good"])["2"]["file"], "books/long-candle/good/2.png")
 
+    def test_a_preview_is_kept_and_is_no_release(self):
+        code, out, err = cli("-s", self.root, "release", "preview", "long-candle/faulty", "--date", "2026-01-02", "--seen-by", "the owner",
+                             "--note", "A first look.", "--why", "Replaced: the candle grows.")
+        self.assertEqual((code, out.splitlines()[0]), (0, "long-candle storybook, preview 1, 2026-01-02, seen by the owner"), err)
+        self.assertEqual(cli("-s", self.root, "release", "access", "long-candle/storybook", "--bought", 1)[0], 2)
+        self.assertIn("5 changed", cli("-s", self.root, "release", "case", "long-candle/good", "--out", self.root / "case.html")[1])
+        rec = self.record()
+        self.assertEqual((rec["number"], rec["kind"], rec["changes"]["changed"]), (1, "first", ["1", "2", "3", "4", "5"]))
+        code, out, _ = cli("-s", self.root, "release", "check", "long-candle/storybook")
+        self.assertEqual((code, out), (0, "1 releases and 1 previews can be made again exactly.\n"))
+        with self.assertRaises(releases.ReleaseError):
+            releases.preview(*self.edition(), date="2026-01-03", seen_by=" ", public_note="x", reason="y")
+
     def test_a_release_cut_off_is_named(self):
         self.record()
         (self.root / "books/long-candle/releases/storybook/1.json").write_text("")

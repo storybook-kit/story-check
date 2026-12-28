@@ -2,6 +2,9 @@
 
 One JSON file for each release, `books/BOOK/releases/PRODUCT/N.json`, written once and never rewritten. A product is what a
 buyer buys: the storybook, the comic, a print, a film. Two folders of one book may be the same product at two times.
+
+A preview is what somebody was shown before there was anything to buy. It is kept as exactly, in `releases/PRODUCT/previews/`,
+with a number of its own; no buyer has it, so no promise hangs on it and the gate does not hold it back.
 """
 from __future__ import annotations
 
@@ -45,6 +48,17 @@ def _read(path):
     except ValueError:
         raise ReleaseError(f"{path} is being written, or was cut off while it was") from None
     return known(data, path)
+
+
+def previews(book, product):
+    files = sorted((folder(book, product) / "previews").glob("*.json"), key=lambda p: int(p.stem))
+    return [_read(p) for p in files]
+
+
+def latest(book, product):
+    """What a new edition is compared with: the last release or, before there is one, the last preview; None when there is neither."""
+    done = load(book, product) or previews(book, product)
+    return done[-1] if done else None
 
 
 def product_of(edition):
@@ -101,28 +115,52 @@ def record(book, edition, *, kind, channel, date, approved_by, public_note, reas
                            "([edition] product in state.toml)")
     isbn = _isbn(isbn) if isbn else None
     last = before[-1] if before else None
+    shown = latest(book, product)       # the first release is compared with the last preview
     if last and isbn and kind == "new-edition" and isbn in [r["isbn"] for r in before]:
         raise ReleaseError(f"a new edition cannot keep ISBN {isbn}. {ISBN_RULE}")
     same = [r for r in before if r["channel"] == channel and r["isbn"]]
     if kind == "correction" and same and isbn != same[-1]["isbn"]:
         raise ReleaseError(f"a correction keeps ISBN {same[-1]['isbn']}. {ISBN_RULE}")
-    if files:
-        missing = [str(f) for f in files if not Path(f).is_file()]
-        if missing:
-            raise ReleaseError(f"no such file: {', '.join(missing)}")
     rec = {"format": FORMAT, "book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
            "edition": (last["edition"] if last else 0) + (kind != "correction"), "kind": kind, "channel": channel,
            "date": str(_date(date)), "approved_by": approved_by, "isbn": isbn, "outside_number": outside_number,
-           **draft(book, edition), "files": [{"file": portable(f, series_of(book.folder)), "sha256": sha256(f)} for f in files],
-           "changes": differences(last, draft(book, edition)) if last else None,
+           **draft(book, edition), "files": _published(files, book),
+           "changes": differences(shown, draft(book, edition)) if shown else None,
            "public_note": public_note, "reason": reason,
-           "findings": [{k: f[k] for k in ("key", "at", "checker", "rule", "wrong", "status")} for f in findings],
-           "gate_was_closed": list(gate)}
-    try:
-        write_json(folder(book, product) / f"{rec['number']}.json", rec, new=True)
-    except FileExistsError:
-        raise ReleaseError(f"release {rec['number']} of {product} was recorded in the meantime") from None
+           "findings": _kept(findings), "gate_was_closed": list(gate)}
+    _write_new(folder(book, product) / f"{rec['number']}.json", rec, f"release {rec['number']} of {product}")
     return rec
+
+
+def preview(book, edition, *, date, seen_by, public_note, reason, files=(), outside_number=None, gate=(), findings=()):
+    """Write down what somebody was shown before it could be bought."""
+    if not seen_by.strip() or not public_note.strip() or not reason.strip():
+        raise ReleaseError("a preview needs who saw it, what it was, and why it was shown or replaced")
+    product = product_of(edition)
+    before = previews(book, product)
+    rec = {"format": FORMAT, "book": book.id, "product": product, "number": len(before) + 1, "edition_folder": edition.id, "volume": edition.volume,
+           "kind": "preview", "date": str(_date(date)), "seen_by": seen_by, "outside_number": outside_number,
+           **draft(book, edition), "files": _published(files, book), "changes": differences(before[-1], draft(book, edition)) if before else None,
+           "public_note": public_note, "reason": reason, "findings": _kept(findings), "gate_was_closed": list(gate)}
+    _write_new(folder(book, product) / "previews" / f"{rec['number']}.json", rec, f"preview {rec['number']} of {product}")
+    return rec
+
+
+def _published(files, book):
+    if missing := [str(f) for f in files if not Path(f).is_file()]:
+        raise ReleaseError(f"no such file: {', '.join(missing)}")
+    return [{"file": portable(f, series_of(book.folder)), "sha256": sha256(f)} for f in files]
+
+
+def _kept(findings):
+    return [{k: f[k] for k in ("key", "at", "checker", "rule", "wrong", "status")} for f in findings]
+
+
+def _write_new(path, rec, name):
+    try:
+        write_json(path, rec, new=True)
+    except FileExistsError:
+        raise ReleaseError(f"{name} was recorded in the meantime") from None
 
 
 def _date(value):
