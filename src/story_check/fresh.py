@@ -46,7 +46,9 @@ List everything they found wrong, odd, weak or unpleasant, each thing once.{only
 
 """
 
-UNSEEN = ("Nobody here knows the real animals or people behind the figures, or how such an animal behaves through a whole day.",
+UNSEEN = ("A single fault in the drawing of a body can have slipped through: of two times two viewers, only one pair saw a tail that grew from a cat's side. "
+          "Somebody has to look at every page at full size.",
+          "Nobody here knows the real animals or people behind the figures, or how such an animal behaves through a whole day.",
           "Nobody read the book aloud to a child, or held it printed.",
           "The viewers are agents. They are politer than a buyer, and they find something in every picture, so silence would mean that something went wrong.")
 
@@ -82,6 +84,11 @@ def try_once(remark):
 def goes_along(remark):
     """Whether it is told with the finished book: two said it, or one wants it mended."""
     return not blocks(remark) and not try_once(remark) and (len(remark["said"]) > 1 or any(s["must"] for s in remark["said"]))
+
+
+def verdict(remark):
+    """What follows from a remark: "blocks", "try-once", "goes-along" or "minor"."""
+    return "blocks" if blocks(remark) else "try-once" if try_once(remark) else "goes-along" if goes_along(remark) else "minor"
 
 
 def letter(i):

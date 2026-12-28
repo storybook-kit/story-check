@@ -47,7 +47,7 @@ class Fresh(unittest.TestCase):
         self.assertIn("fresh eyes have not seen it", cli("-s", self.root, "gate", GOOD)[1])
         self.assertEqual(cli("-s", self.root, "fresh", GOOD)[0], 1)
         code, out, _ = look(self.root)
-        self.assertEqual((code, json.loads(out)["due"]), (0, []))
+        self.assertEqual((code, json.loads(out)["due"], json.loads(out)["remarks"]), (0, [], []))
         self.assertEqual(cli("-s", self.root, "gate", GOOD)[0], 0)
         page = self.pages["3"]
         page.write_bytes(page.read_bytes() + b"changed")
@@ -67,6 +67,7 @@ class Fresh(unittest.TestCase):
         near, whole = {"must": True, "whole": False}, {"must": True, "whole": True}
         for said, stops in (([near, near], False), ([near, whole], True), ([whole], False), ([near, {"must": False, "whole": True}], False)):
             tried = said == [near, near]
+            self.assertEqual(fresh.verdict({"said": said}), "blocks" if stops else "try-once" if tried else "goes-along")
             self.assertEqual([f({"said": said}) for f in (fresh.blocks, fresh.try_once, fresh.goes_along)], [stops, tried, not stops and not tried])
 
     def test_one_viewer_named_twice_is_one_viewer(self):
@@ -84,6 +85,7 @@ class Fresh(unittest.TestCase):
             code, out, _ = cli("fresh", "--pictures", *pages, "--keep", self.root / "loose", "--dummy", "--eyes")
         self.assertEqual(code, 0)
         self.assertIn("nobody saw how anything is painted", out)
+        self.assertIn("can have slipped through", out)
         self.assertEqual(sorted(p.stem for p in (self.root / "loose").glob("*.json")), ["book-viewer-1", "book-viewer-2", "gathered-book"])
         self.edition.info["dummy"] = True
         self.assertEqual(fresh.closed_because(self.edition), ["it is a dummy"])

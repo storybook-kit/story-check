@@ -208,7 +208,7 @@ def cmd_fresh(args):
     due, remarks = look.due(), look.remarks()
     several = [r for r in remarks or [] if fresh.blocks(r)]
     if args.json:
-        print(json.dumps({"due": [q.name for q in due], "remarks": remarks, "nobody_looked": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
+        print(json.dumps({"due": [q.name for q in due], "remarks": remarks and [{**r, "verdict": fresh.verdict(r)} for r in remarks], "nobody_looked": look.unseen(), "failed": failed, "cost_usd": round(look.eyes.spent, 4)}, indent=1, ensure_ascii=False))
     else:
         if remarks is None:
             print(f"{len(due)} questions are due" + ("." if args.eyes else "; --eyes asks them, and what follows from them."))
