@@ -40,9 +40,15 @@ class Question:
     pages: list = field(default_factory=list)
     checker: str = ""
     about: str = ""     # the character or place it is about, where a page has several questions of one checker
+    earlier: list = field(default_factory=list)     # earlier wordings of the same question, whose answers still count
 
     def fingerprint(self, model, effort):
-        return digest([self.prompt, [sha256(p) for p in self.images], self.schema, model, effort])
+        return self.fingerprints(model, effort)[0]
+
+    def fingerprints(self, model, effort):
+        """That of the question as it is asked now, then those of its earlier wordings."""
+        images = [sha256(p) for p in self.images]
+        return [digest([prompt, images, self.schema, model, effort]) for prompt in (self.prompt, *self.earlier)]
 
 
 def _claude(prompt, folder, schema, model, effort):
@@ -101,7 +107,7 @@ class Eyes:
     def kept(self, q):
         """The kept answer, or None when there is none for exactly this question and these pictures."""
         data = self._read(self.folder / f"{q.name}.json")
-        if data.get("fingerprint") == q.fingerprint(self.model, self.effort) and misfit(data.get("answer"), q.schema) is None:
+        if data.get("fingerprint") in q.fingerprints(self.model, self.effort) and misfit(data.get("answer"), q.schema) is None:
             return data["answer"]
         return None
 

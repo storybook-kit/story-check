@@ -81,6 +81,8 @@ class Ledger:
                     rec["status"], rec["declined"] = DECLINED, old["declined"]
                 if "decided" in old:
                     rec["decided"] = old["decided"]
+                if "regraded" in old:
+                    rec["regraded"], rec["grade"] = old["regraded"], old["regraded"]["grade"]
             self.records[f.key] = rec
         for key, rec in self.records.items():
             if rec["status"] != OPEN or key in keys:
@@ -92,24 +94,49 @@ class Ledger:
                 continue
             rec["status"], rec["repaired_on"] = REPAIRED, today
 
-    def decline(self, key, by, reason, today=None):
+    def _known(self, key):
         if key not in self.records:
             raise KeyError(f"no finding {key}")
+        return self.records[key]
+
+    def decline(self, key, by, reason, today=None):
+        rec = self._known(key)
         if not by.strip() or not reason.strip():
             raise ValueError("declining a finding needs a name and a reason")
-        rec = self.records[key]
         rec["status"] = DECLINED
         rec["declined"] = {"by": by, "reason": reason, "date": str(today or dt.date.today())}
 
     def decide(self, key, by, repair, today=None):
         """Write down which repair will be made. The finding stays open until the repair is seen."""
-        if key not in self.records:
-            raise KeyError(f"no finding {key}")
+        rec = self._known(key)
         if not by.strip() or not repair.strip():
             raise ValueError("a decision needs a name and the repair")
-        if self.records[key]["status"] != OPEN:
-            raise ValueError(f"{key} is {self.records[key]['status']}, not open")
-        self.records[key]["decided"] = {"by": by, "repair": repair, "date": str(today or dt.date.today())}
+        if rec["status"] != OPEN:
+            raise ValueError(f"{key} is {rec['status']}, not open")
+        rec["decided"] = {"by": by, "repair": repair, "date": str(today or dt.date.today())}
+
+    def seen(self, key, by, what, today=None):
+        """Somebody saw the repair with their own eyes. A later run that reports the fault again opens it again."""
+        rec = self._known(key)
+        if not by.strip() or not what.strip():
+            raise ValueError("a repair that was seen needs a name and what was seen")
+        rec["status"], rec["repaired_on"] = REPAIRED, str(today or dt.date.today())
+        rec["seen"] = {"by": by, "what": what, "date": rec["repaired_on"]}
+        rec.pop("declined", None)
+
+    def regrade(self, key, by, grade, reason, today=None):
+        """A person's grade stands, whatever grade a later run gives the same finding."""
+        rec = self._known(key)
+        if grade not in GRADES:
+            raise ValueError(f"grade {grade!r} is not one of {', '.join(GRADES)}")
+        if not by.strip() or not reason.strip():
+            raise ValueError("a new grade needs a name and a reason")
+        rec["regraded"] = {"by": by, "grade": grade, "reason": reason, "date": str(today or dt.date.today())}
+        rec["grade"] = grade
+
+    def left(self):
+        """What a reader of the book will still meet: every finding that is open or was declined."""
+        return ranked(r for r in self.records.values() if r["status"] in (OPEN, DECLINED))
 
     def with_status(self, status):
         return ranked(r for r in self.records.values() if r["status"] == status)

@@ -23,9 +23,31 @@ def line(rec):
         parts.append(f"    repair: {rec['repair']}")
     if rec.get("decided"):
         parts.append(f"    decided by {rec['decided']['by']}, {rec['decided']['date']}: {rec['decided']['repair']}")
+    if rec.get("regraded"):
+        parts.append(f"    graded by {rec['regraded']['by']}, {rec['regraded']['date']}: {rec['regraded']['reason']}")
     if rec.get("key"):
         parts.append(f"    id: {rec['key']}")
     return "\n".join(parts)
+
+
+def left_alone(rec):
+    """One line for somebody who only wants to know what is still there, why, and who decided that."""
+    where = f"Page {rec['at']}" if rec["at"] else "The book"
+    wrong = rec["wrong"].rstrip(". ")
+    if rec["status"] == DECLINED:
+        why = f"Left by {rec['declined']['by']}, {rec['declined']['date']}: {rec['declined']['reason']}"
+    elif rec.get("decided"):
+        why = f"Not mended yet. {rec['decided']['by']} decided, {rec['decided']['date']}: {rec['decided']['repair']}"
+    else:
+        why = "Open: nobody has decided about it."
+    graded = f" Graded by {rec['regraded']['by']}: {rec['regraded']['reason'].rstrip('. ')}." if rec.get("regraded") else ""
+    return f"- {where} ({LABEL[rec['grade']]}): {wrong}.{graded} {why}"
+
+
+def _print_left(recs):
+    print("\nLeft alone" + ("" if recs else ": nothing"))
+    for rec in recs:
+        print(left_alone(rec))
 
 
 def _split(target):
@@ -56,7 +78,7 @@ def cmd_run(args):
     b = bibles.load(args.series)
     if args.again and not args.eyes:
         raise ValueError("--again needs --eyes")
-    report, due, spent, failed = [], [], 0.0, []
+    report, left, due, spent, failed = [], [], [], 0.0, []
     if args.target:
         targets = [_split(args.target)]
     else:
@@ -76,9 +98,14 @@ def cmd_run(args):
                     args.eyes = False       # the agent itself does not work: the next question would fail too
                 spent += review.eyes.spent
             due += [f"{name} {q.name}" for q in review.due()]
-            report += [{"book": book.id, "edition": edition, **r} for r in review.update(not args.dry_run).with_status(OPEN)]
+            ledger = review.update(not args.dry_run)
+            report += [{"book": book.id, "edition": edition, **r} for r in ledger.with_status(OPEN)]
+            left += [{"book": book.id, "edition": edition, **r} for r in ledger.left()]
+        if only:
+            # a finished book carries its text too: what was last found in it belongs on the same list
+            left += [{"book": book.id, "edition": "", **r} for r in Ledger(book.folder / "findings.json").left()]
     if args.json:
-        print(json.dumps({"findings": report, "due": due, "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
+        print(json.dumps({"findings": report, "declined": [r for r in left if r["status"] == DECLINED], "due": due, "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
         return 2 if failed else 1 if report else 0
     shown = None
     for rec in report:
@@ -92,6 +119,8 @@ def cmd_run(args):
         print(f"This run's questions cost ${spent:.2f} at list price.")
     if due:
         print(f"Not looked at: {len(due)} questions are due (story-check plan lists them, run --eyes asks them).")
+    if args.target:
+        _print_left(left)
     for text in failed:
         print(f"story-check: no usable answer: {text}", file=sys.stderr)
     return 2 if failed else 1 if report else 0
@@ -160,6 +189,36 @@ def cmd_decide(args):
     ledger.decide(args.id, args.by, args.repair)
     ledger.save()
     print(f"{args.id} stays open until this is done: {args.repair}")
+    return 0
+
+
+def cmd_seen(args):
+    ledger = _ledger(args)
+    ledger.seen(args.id, args.by, args.what)
+    ledger.save()
+    print(f"{args.id} repaired, seen by {args.by}: {args.what}")
+    return 0
+
+
+def cmd_grade(args):
+    ledger = _ledger(args)
+    ledger.regrade(args.id, args.by, args.grade, args.reason)
+    ledger.save()
+    print(f"{args.id} is {LABEL[args.grade]}, graded by {args.by}: {args.reason}")
+    return 0
+
+
+def cmd_left(args):
+    """The findings as they are kept, of the edition and of the book's text; nothing is checked again."""
+    ledgers = [_ledger(args)]
+    book_id, name = _split(args.target)
+    if name:
+        ledgers.append(Ledger(books.load(args.series, book_id).folder / "findings.json"))
+    recs = ranked(r for ledger in ledgers for r in ledger.left())
+    if args.json:
+        print(json.dumps({"left": recs}, indent=1, ensure_ascii=False))
+    else:
+        _print_left(recs)
     return 0
 
 
@@ -430,6 +489,22 @@ def parser():
     c.add_argument("--by", required=True)
     c.add_argument("--repair", required=True)
     c.set_defaults(run=cmd_decide)
+    s = sub.add_parser("seen", help="close a finding whose repair somebody saw; a run that reports it again opens it again")
+    s.add_argument("target", metavar="BOOK[/EDITION]")
+    s.add_argument("id")
+    s.add_argument("--by", required=True)
+    s.add_argument("--what", required=True, help="what was seen, and in which version")
+    s.set_defaults(run=cmd_seen)
+    a = sub.add_parser("grade", help="give a finding another grade, with a reason")
+    a.add_argument("target", metavar="BOOK[/EDITION]")
+    a.add_argument("id")
+    a.add_argument("grade", choices=list(LABEL))
+    a.add_argument("--by", required=True)
+    a.add_argument("--reason", required=True)
+    a.set_defaults(run=cmd_grade)
+    o = sub.add_parser("left", help="one line for each finding that is open or was declined, with the reason and who decided; goes with a finished book")
+    o.add_argument("target", metavar="BOOK[/EDITION]")
+    o.set_defaults(run=cmd_left)
     d = sub.add_parser("decline", help="close a finding without a repair")
     d.add_argument("target")
     d.add_argument("id")

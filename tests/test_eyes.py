@@ -176,6 +176,57 @@ class Decisions(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("is declined, not open", err)
 
+    def ledger(self):
+        root = copy_of(self, "drawn")
+        keys = [f["key"] for f in json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["findings"]]
+        return root, keys
+
+    def test_left_alone_names_what_is_there_why_and_who_decided(self):
+        root, keys = self.ledger()
+        before = len(json.loads(cli("-s", root, "--json", "left", "long-candle/faulty")[1])["left"])
+        cli("-s", root, "decline", "long-candle/faulty", keys[0], "--by", "Ann", "--reason", "It is a dream.")
+        cli("-s", root, "decide", "long-candle/faulty", keys[1], "--by", "Ben", "--repair", "Shorten it.")
+        for command in ("left", "run"):
+            out = cli("-s", root, command, "long-candle/faulty")[1].split("Left alone\n")[1]
+            self.assertEqual(len(out.splitlines()), before)
+            self.assertRegex(out, r"Left by Ann, \d{4}-\d\d-\d\d: It is a dream\.")
+            self.assertRegex(out, r"Not mended yet\. Ben decided, \d{4}-\d\d-\d\d: Shorten it\.")
+            self.assertEqual(out.count("Left by Ann"), 1)
+        self.assertEqual([r["key"] for r in json.loads(cli("-s", root, "--json", "run", "long-candle/faulty")[1])["declined"] if r["declined"]["by"] == "Ann"], [keys[0]])
+
+    def test_a_repair_somebody_saw_is_not_left_alone_until_the_fault_is_reported_again(self):
+        root, keys = self.ledger()
+        self.assertEqual(cli("-s", root, "seen", "long-candle/faulty", keys[0], "--by", "Ann", "--what", "Shorter in version 2.")[0], 0)
+        kept = lambda: {r["key"]: r["status"] for r in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty", "--status", "all")[1])["findings"]}
+        self.assertEqual(kept()[keys[0]], "repaired")
+        self.assertNotIn(keys[0], [r["key"] for r in json.loads(cli("-s", root, "--json", "left", "long-candle/faulty")[1])["left"]])
+        cli("-s", root, "run", "long-candle/faulty")        # the picture is still the old one
+        self.assertEqual(kept()[keys[0]], "open")
+
+    def test_a_grade_somebody_gave_outlives_the_next_run(self):
+        root, _ = self.ledger()
+        rec = next(r for r in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty")[1])["findings"] if r["grade"] != "SMALL")
+        reason = "The notes allow this; the notes should change."
+        self.assertEqual(cli("-s", root, "grade", "long-candle/faulty", rec["key"], "SMALL", "--by", "Ann", "--reason", reason)[0], 0)
+        _, out, _ = cli("-s", root, "run", "long-candle/faulty")
+        self.assertIn(f"Graded by Ann: {reason}", out)
+        now = next(r for r in json.loads(cli("-s", root, "--json", "findings", "long-candle/faulty")[1])["findings"] if r["key"] == rec["key"])
+        self.assertEqual(now["grade"], "SMALL")
+
+    def test_grading_and_seeing_need_a_reason(self):
+        root, keys = self.ledger()
+        for command in (("grade", "long-candle/faulty", keys[0], "SMALL", "--by", "Ann", "--reason", " "),
+                        ("seen", "long-candle/faulty", keys[0], "--by", " ", "--what", "It is gone.")):
+            self.assertEqual(cli("-s", root, *command)[0], 2)
+
+    def test_an_answer_to_an_earlier_wording_of_the_reader_still_counts(self):
+        edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
+        q = reader.question(edition)
+        old = eyes.Question(q.name, q.earlier[0], q.images, q.schema, q.pages)
+        self.assertNotEqual(old.prompt, q.prompt)
+        self.assertIn(old.fingerprint("m", "e"), q.fingerprints("m", "e"))
+        self.assertNotEqual(old.fingerprint("m", "e"), q.fingerprint("m", "e"))
+
     def test_a_reader_who_names_two_pages_means_the_first(self):
         edition = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
         problem = {"at": "3, 4", "also": [], "kind": "other", "about": "", "wrong": "w", "believes": "b", "repair": "r", "grade": "SMALL"}
