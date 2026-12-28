@@ -4,6 +4,7 @@ from unittest import mock
 
 from story_check import bible, book, records, releases, store
 from test_checks import cli, copy_of
+from test_eyes import look_fresh
 
 ISBN_A, ISBN_B = "978-0-306-40615-7", "978-1-4028-9462-6"
 
@@ -96,6 +97,7 @@ class Releases(unittest.TestCase):
         self.assertEqual(case.read_text().count("<img"), 10)
         code, out, _ = cli("-s", self.root, "--json", "release", "access", "long-candle/storybook", "--bought", 1)
         self.assertEqual((code, json.loads(out)["may_open"]), (0, [1]))
+        look_fresh(self.root)
         self.assertEqual(cli("-s", self.root, "release", "record", "long-candle/good", "--kind", "new-edition", *common)[0], 0)
         code, out, _ = cli("-s", self.root, "--json", "release", "list", "long-candle/storybook")
         self.assertEqual((code, [r["number"] for r in json.loads(out)["releases"]]), (0, [1, 2]))

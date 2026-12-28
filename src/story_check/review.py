@@ -125,6 +125,13 @@ class Review:
             self.ledger.save()
         return self.ledger
 
+    def nobody_looked(self):
+        """What no checker can have seen, however clean the list of findings is."""
+        out = [f"page {p} is in the state table and has no picture" for p in dict.fromkeys(page_of(r["at"]) for r in self.edition.pictures) if p not in self.edition.pages]
+        if names := design.not_compared(self.bible, self.book, self.edition):
+            out.append(f"no approved picture to compare with: {', '.join(names)}")
+        return out
+
     def closed_because(self):
         """Why this edition may not be exported; empty when it may."""
         reasons = []

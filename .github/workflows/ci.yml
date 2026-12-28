@@ -31,6 +31,10 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q .
           "$RUNNER_TEMP/venv/bin/story-check" -s tests/fixtures/clean run --dry-run
+      - name: figures are cut out
+        run: |
+          "$RUNNER_TEMP/venv/bin/pip" install -q '.[fresh]'
+          PYTHONPATH=tests "$RUNNER_TEMP/venv/bin/python" -m unittest test_fresh
   gitleaks:
     runs-on: ubuntu-latest
     env:

@@ -24,12 +24,9 @@ def questions(bible, book, edition, page):
     rows = [r for r in edition.pictures if page_of(r["at"]) == page]
     if page not in edition.pages:
         return []
-    story = bible.stories.get(book.story, {})
-    who = sorted({n for r in rows for part in (r, *r.get("moment", [])) for n in part.get("who", {})} & set(bible.characters))
     out = []
-    for name in who:
-        stage = bible.stage_on(name, story["date"]) if "date" in story else None
-        sheet = _approved(bible, stage or {}, edition) or _approved(bible, bible.characters[name], edition)
+    for name in _who(bible, rows):
+        stage, sheet = _sheet(bible, book, edition, name)
         if sheet:
             out.append(_question("likeness", name, sheet, edition.pages[page], page, (stage or {}).get("look", name),
                                  "Leave out what a story changes: pose, expression, light, wet hair, size on the page, and parts that are hidden or cut off."))
@@ -39,6 +36,22 @@ def questions(bible, book, edition, page):
             out.append(_question("setting", name, sheet, edition.pages[page], page, bible.places[name].get("look", name),
                                  "Leave out what a story changes: light, weather, the point of view, who and what stands there, and parts that are not seen."))
     return out
+
+
+def _who(bible, rows):
+    return sorted({n for r in rows for part in (r, *r.get("moment", [])) for n in part.get("who", {})} & set(bible.characters))
+
+
+def _sheet(bible, book, edition, name):
+    story = bible.stories.get(book.story, {})
+    stage = bible.stage_on(name, story["date"]) if "date" in story else None
+    return stage, _approved(bible, stage or {}, edition) or _approved(bible, bible.characters[name], edition)
+
+
+def not_compared(bible, book, edition):
+    """Who and what is in the pictures and was compared with nothing, because the bible names no approved picture of it."""
+    places = sorted({r["place"] for r in edition.pictures if r.get("place") in bible.places})
+    return [n for n in _who(bible, edition.pictures) if not _sheet(bible, book, edition, n)[1]] + [n for n in places if not _approved(bible, bible.places[n], edition)]
 
 
 def _approved(bible, entry, edition):
