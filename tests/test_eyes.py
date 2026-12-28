@@ -268,20 +268,20 @@ class NamedQuestions(unittest.TestCase):
         self.assertEqual(self.asked(), [])
 
     def test_a_part_of_a_place_asks_where_the_picture_is_beside_it(self):
-        self.change("bible/places.toml", 'look = "a stream crossing the grass"', 'look = "a stream crossing the grass"\nask = ["way-round"]')
+        self.change("bible/places.toml", 'look = "a stream crossing the grass"', 'look = "a stream crossing the grass"\nquestions = ["way-round"]')
         self.assertEqual(self.asked(), ["2", "3"])
         self.change("books/long-candle/good/state.toml", 'at = "5"', 'at = "5"\nmoment = [{ place = "way-home", who = { nib = { beside = "stream" } } }]')
         self.assertEqual(self.asked(), ["2", "3", "5"])
 
     def test_a_prop_asks_wherever_it_is_shown_and_a_row_for_itself(self):
-        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nask = ["way-round"]')
+        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestions = ["way-round"]')
         self.assertEqual(self.asked(), ["2"])
-        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nask = ["way-round"]')
+        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nquestions = ["way-round"]')
         self.assertEqual(self.asked(), ["1", "2", "3", "4", "5"])
 
     def test_a_wrong_answer_names_the_rule(self):
         b = bible.load(self.root)
-        row = {"at": "2", "ask": ["way-round"]}
+        row = {"at": "2", "questions": ["way-round"]}
         def found(answer):
             panel = {"panel": 1, "characters": [], "things": [], "others": [], "letters": [], "answers": [{"id": "way-round", "answer": answer}]}
             page = book.Edition("e", Path("."), pages={"2": Path("x")}, pictures=[row])
@@ -289,10 +289,17 @@ class NamedQuestions(unittest.TestCase):
         self.assertEqual(found("over the stream"), [])
         self.assertEqual(found("round the end of the stream"), [("NO-WAY-ROUND", "BREAKS")])
 
+    def test_one_name_without_a_list(self):
+        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestions = "way-round"')
+        self.assertEqual(self.asked(), ["2"])
+        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nquestions = "way-round"')
+        with self.assertRaisesRegex(bible.BibleError, "prop candle: questions is not a list of ids"):
+            bible.load(self.root)
+
     def test_wrong_names_are_told(self):
-        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nask = ["way-around"]')
+        self.change("books/long-candle/good/state.toml", 'at = "2"', 'at = "2"\nquestions = ["way-around"]')
         self.assertIn("way-around is not a question in the bible", cli("-s", self.root, "run", "long-candle/good", "--dry-run")[1])
-        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nask = ["way-around"]')
+        self.change("bible/props.toml", 'against = "nib"', 'against = "nib"\nquestions = ["way-around"]')
         self.change("bible/questions.toml", 'expect = ["over the stream", ', 'expect = ["under the stream", ')
         with self.assertRaises(bible.BibleError) as e:
             bible.load(self.root)

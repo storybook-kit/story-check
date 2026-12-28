@@ -56,8 +56,8 @@ left_to_right = ["mill", "stream", "bridge", "stairs", "blue-door"]
 count = { stairs = 3 }
 rule = { id = "WAY-HOME", source = "owner", date = 2026-01-05 }
 
-# questions.toml: asked of every picture that shows a prop, or is beside a part of a place, with `ask = ["way-round"]`,
-# and of every picture whose own row says so
+# questions.toml: each is written once, and asked where `questions = ["way-round"]` stands: in a picture's row for that picture,
+# in a `[[prop]]` for every picture that shows it, in a `[[place.landmark]]` for every picture that is, or has somebody, beside it
 [[question]]
 id = "way-round"
 ask = "Between which things does the path run?"
@@ -79,6 +79,7 @@ rule = { id = "TOO-BIG-FAR-SIDE", source = "owner", date = 2026-01-06, grade = "
 at = "4.2"                    # page 4, panel 2
 place = "way-home"
 beside = "bridge"
+questions = ["way-round"]
 who = { nib = { facing = "right", pose = "standing", wet = false, holds = "candle" } }
 props = { candle = { size = 0.5, state = "lit" } }
 absent = ["odd"]

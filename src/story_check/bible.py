@@ -161,7 +161,11 @@ def _check_questions(b, problems):
         problems += [f"{where}: expects {e!r}, which is not one of its options" for e in expect if e not in q["options"]]
     parts = [(f"place {p['id']}: {m.get('id')}", m) for p in b.places.values() for m in p.get("landmark", [])]
     for where, entry in [(f"prop {p['id']}", p) for p in b.props.values()] + parts:
-        problems += [f"{where}: asks {name}, which is not a question" for name in entry.get("ask", []) if name not in b.questions]
+        names = entry.get("questions", [])
+        if not isinstance(names, list):
+            problems.append(f"{where}: questions is not a list of ids")
+            continue
+        problems += [f"{where}: asks {name}, which is not a question" for name in names if name not in b.questions]
 
 
 def _cross_check(b, problems):
