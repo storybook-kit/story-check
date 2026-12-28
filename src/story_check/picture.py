@@ -5,10 +5,11 @@ same neutral questions for every panel of the page. This module compares its ans
 """
 from __future__ import annotations
 
+from .bible import within
 from .eyes import Question
 from .findings import Finding, page_of
 from .schema import BOX, FLAG, NUMBER, TEXT, array, choice, obj
-from .state import unbent
+from .state import moments, unbent
 
 CHECKER = "picture"
 FACING = ("left", "right", "viewer", "away")
@@ -25,14 +26,21 @@ def _story_date(bible, book):
     return bible.stories.get(book.story, {}).get("date")
 
 
-def _vocabulary(bible, date, places):
+def _vocabulary(bible, date, rows):
+    """What the agent may name. A prop outside its dates is left out, so that a prop of a later book leaves the questions of the earlier ones as they were."""
+    named = {name for a, b in _pairs(rows) for name in (a, b)}
+    for m in (m for r in rows for m in moments(r)):
+        named |= {*m.get("props", {}), *m.get("absent", [])}
+        for now in m.get("who", {}).values():
+            named |= {now["holds"]} if isinstance(now.get("holds"), str) else {*now.get("holds", [])}
     people, things, marks = {}, {}, {}
     for c in bible.characters.values():
         stage = bible.stage_on(c["id"], date) if date else None
         people[c["id"]] = (stage or {}).get("look") or c.get("look") or c.get("name", c["id"])
     for p in bible.props.values():
-        things[p["id"]] = p.get("look", p["id"])
-    for name in places:
+        if not date or within(date, p) or p["id"] in named:
+            things[p["id"]] = p.get("look", p["id"])
+    for name in sorted({r["place"] for r in rows if r.get("place")}):
         for m in bible.places.get(name, {}).get("landmark", []):
             marks[m["id"]] = m.get("look", m["id"])
     return people, things, marks
@@ -61,7 +69,7 @@ def question(bible, book, edition, page):
     rows = [r for r in edition.pictures if page_of(r["at"]) == page]
     if page not in edition.pages or not rows:
         return None
-    people, things, marks = _vocabulary(bible, _story_date(bible, book), sorted({r["place"] for r in rows if r.get("place")}))
+    people, things, marks = _vocabulary(bible, _story_date(bible, book), rows)
     names = list(people) + list(things) + list(marks)
     pairs, asked = _pairs(rows), _asked(bible, rows)
     lines = ["Look at one page of a picture book or comic and report exactly what is drawn, panel by panel, in reading order "

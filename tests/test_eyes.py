@@ -202,6 +202,48 @@ class Gate(unittest.TestCase):
         self.assertIn("page 5 has a picture file and no row", cli("-s", root, "gate", "long-candle/good")[1])
 
 
+class PropsInTime(unittest.TestCase):
+    """A prop that comes into the series later leaves the questions about earlier books as they were."""
+
+    def setUp(self):
+        self.root = copy_of(self, "drawn")
+
+    def question(self, prop="", row=None):
+        props = self.root / "bible/props.toml"
+        kept = props.read_text()
+        props.write_text(kept + prop)
+        b, long_candle = bible.load(self.root), book.load(self.root, "long-candle")
+        props.write_text(kept)
+        good = long_candle.editions["good"]
+        good.pictures[0].update(row or {})
+        return picture.question(b, long_candle, good, good.pictures[0]["at"].split(".")[0]).fingerprint("", "")
+
+    def test_only_a_prop_of_its_time_is_asked_about(self):
+        kite = '\n[[prop]]\nid = "kite"\nlook = "a red kite"\n'
+        before = self.question()
+        self.assertNotEqual(self.question(kite), before)
+        self.assertEqual(self.question(kite + "from = 2001-06-11\n"), before)       # the story is on 2001-06-10
+        self.assertEqual(self.question(kite + "until = 2001-06-09\n"), before)
+        self.assertNotEqual(self.question(kite + "from = 2001-06-10\n"), before)
+
+    def test_a_prop_the_table_names_is_asked_about_all_the_same(self):
+        late = '\n[[prop]]\nid = "kite"\nlook = "a red kite"\nfrom = 2001-06-11\n'
+        for row in ({"absent": ["kite"]}, {"show": [["kite", "above", "nib"]]}):
+            self.assertNotEqual(self.question(late, row), self.question("", row))
+
+    def test_a_prop_before_its_time_in_the_table_is_a_finding(self):
+        props = self.root / "bible/props.toml"
+        props.write_text(props.read_text() + "from = 2001-06-11\n")
+        out = json.loads(cli("-s", self.root, "--json", "run", "long-candle/good")[1])
+        self.assertEqual({(f["about"], f["rule"]) for f in out["findings"] if f["kind"] == "out-of-time"}, {("candle", "CANDLE")})
+
+    def test_dates_the_wrong_way_round_are_refused(self):
+        props = self.root / "bible/props.toml"
+        props.write_text(props.read_text() + "from = 2001-06-11\nuntil = 2001-06-10\n")
+        with self.assertRaisesRegex(bible.BibleError, "prop candle: from is after until"):
+            bible.load(self.root)
+
+
 class Drawn(unittest.TestCase):
     """What a real agent saw on the drawn pages and read in the texts, compared with the table. The answers are kept in looks/."""
 
