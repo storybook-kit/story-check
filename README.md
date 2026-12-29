@@ -135,7 +135,7 @@ Measured sizes are read from boxes drawn by eye, good to about a quarter. They a
 | `books/BOOK/book.toml` | which story it is, and where its text is |
 | `books/BOOK/EDITION/state.toml` | one row for each picture; `[edition.pages]` names the finished pages, in the order in which a reader turns them |
 
-Every rule has an `id`, a `source` and a `date`, and a finding names the rule it breaks. A rule with `may_bend = true` can be broken on purpose: the picture says `bends = { RULE-ID = "why" }`.
+Every rule has an `id`, a `source` and a `date`, and a finding names the rule it breaks. A rule may also stand in a section of its own in any of these bible files, such as `[passing]` in `style.toml`. A rule with `may_bend = true` can be broken on purpose: the picture says `bends = { RULE-ID = "why" }`.
 
 In a state table, a change the story explains carries its reason, `because = { nib = "he wades in" }`. A memory or another place at the same moment is `aside = true`. A picture that shows several moments lists them as `[[picture.moment]]`.
 
