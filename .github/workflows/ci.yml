@@ -34,7 +34,7 @@ jobs:
       - name: figures are cut out
         run: |
           "$RUNNER_TEMP/venv/bin/pip" install -q '.[fresh]'
-          PYTHONPATH=tests "$RUNNER_TEMP/venv/bin/python" -m unittest test_fresh
+          PYTHONPATH=tests "$RUNNER_TEMP/venv/bin/python" -m unittest test_fresh test_hand
   gitleaks:
     runs-on: ubuntu-latest
     env:

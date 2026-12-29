@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, bible as bibles, book as books, fresh, history, records, releases, script
+from . import __version__, bible as bibles, book as books, fresh, hand, history, records, releases, script
 from .eyes import EyesError
 from .findings import DECLINED, OPEN, Ledger, ranked
 from .review import READING, SEEING, Review, TextReview
@@ -116,7 +116,7 @@ def cmd_run(args):
             report += _records(book, edition, ledger.with_status(OPEN))
             left += _records(book, edition, ledger.left())
             if edition and review.edition.pages:
-                blind += [f"{name}: {text}" for text in review.nobody_looked()]
+                blind += [f"{name}: {text}" for text in review.nobody_looked() + hand.of_edition(b.root, review.edition)[1]]
         if not only:
             blind += [f"{book.id}/{name}: it is retired" for name, edition in book.editions.items() if edition.retired]
         if only:
@@ -178,6 +178,7 @@ def _closed(b, book, edition):
     if edition.retired:
         return [f"it is retired: {edition.retired['reason']} ({edition.retired['by']}, {edition.retired['date']})"]
     reasons = Review(b, book, edition).closed_because() + fresh.closed_because(edition)
+    reasons += hand.closed_because(hand.of_edition(b.root, edition)[0].values())
     if book.text:
         reasons += [f"open in the text: {r['wrong']} (id {r['key']})" for r in TextReview(b, book).update().with_status(OPEN) if r["grade"] == "BREAKS"]
     return reasons
@@ -234,6 +235,48 @@ def cmd_fresh(args):
     for text in failed:
         print(f"story-check: no usable answer: {text}", file=sys.stderr)
     return 2 if failed else 1 if several or due else 0
+
+
+def cmd_hand(args):
+    """Whether a character is one drawing from page to page and from book to book."""
+    if bool(args.target) == bool(args.book) or (args.book and not (args.keep and args.character)):
+        raise ValueError("name BOOK/EDITION, or --character with --book NAME PICTURES… and --keep FOLDER")
+    blind = []
+    if args.target:
+        b, _, edition = _one(args)
+        hands, blind = hand.of_edition(b.root, edition)
+        if args.eyes and any(h.due() for h in hands.values()):
+            hand.make_pieces(b.root, edition)
+    else:
+        pictures = []
+        for name, *files in args.book:
+            if not files or not all(Path(f).is_file() for f in files):
+                raise ValueError(f"--book {name} needs its pictures, and each must exist")
+            pictures += hand.spread([hand.Picture(name, Path(f).stem, Path(f), books.sha256(f)) for f in files])
+        hands = {args.character: hand.Hand(args.keep, args.character, pictures)}
+    failed = []
+    for name, h in hands.items():
+        if args.eyes and h.due():
+            print(f"looking: {name}, {len(h.pictures)} pictures", file=sys.stderr, flush=True)
+            failed += h.ask()
+    results, spent = {name: h.result() for name, h in hands.items()}, sum(h.eyes.spent for h in hands.values())
+    if args.json:
+        print(json.dumps({"characters": results, "nobody_looked": [*blind, *hand.LIMITS], "failed": failed, "cost_usd": round(spent, 4)}, indent=1, ensure_ascii=False))
+    else:
+        says = {"one-hand": "one hand: every viewer was told of several illustrators, and contradicted",
+                "seams": "comes apart: the viewers, each alone, cut at the same places", "unclear": "unclear: no two viewers found the same seams"}
+        for name, r in results.items():
+            print(f"\n{name}: " + (says[r["verdict"]] if r else "not looked at yet" + ("" if args.eyes else "; --eyes asks two viewers")))
+            for i, v in enumerate(r["viewers"] if r else [], 1):
+                print(f"  viewer {i}, {v['sure']} % sure:")
+                for pile in v["piles"]:
+                    print(f"    - {', '.join(pile['pictures'])}: {pile['why']}")
+        print("\nNOBODY COULD HAVE SEEN\n" + "\n".join(f"- {text}" for text in [*blind, *hand.LIMITS]))
+        if args.eyes:
+            print(f"\nThis run's questions cost ${spent:.2f} at list price.")
+    for text in failed:
+        print(f"story-check: no usable answer: {text}", file=sys.stderr)
+    return 2 if failed else 0 if results and all(r and r["verdict"] == "one-hand" for r in results.values()) else 1
 
 
 def cmd_retire(args):
@@ -593,6 +636,13 @@ def parser():
     h.add_argument("--eyes", action="store_true", help="ask whatever is due; costs money or usage")
     h.add_argument("--at-once", type=int, default=1, help="how many are asked at the same time (default: 1)")
     h.set_defaults(run=cmd_fresh)
+    w = sub.add_parser("hand", help="whether a character is one drawing from page to page and from book to book; without --eyes it costs nothing")
+    w.add_argument("target", nargs="?", metavar="BOOK/EDITION", help="its characters as [edition.figures] names them, beside the other books of the same kind")
+    w.add_argument("--character", help="with --book: who is in the pictures")
+    w.add_argument("--book", nargs="+", action="append", metavar=("NAME", "PICTURE"), help="loose pictures of one character from one book; may be repeated")
+    w.add_argument("--keep", type=Path, help="with --book: the folder that keeps the answers")
+    w.add_argument("--eyes", action="store_true", help="ask whoever is due; costs money or usage")
+    w.set_defaults(run=cmd_hand)
     t = sub.add_parser("retire", help="mark an edition that is replaced: what had been declined is open again, it is checked no more, and it may never be exported; to take it back, delete retired.json")
     t.add_argument("target", metavar="BOOK/EDITION")
     t.add_argument("--by", required=True)

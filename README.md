@@ -12,6 +12,7 @@ story-check -s SERIES run BOOK/EDITION           # one edition of one book
 story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not looked at yet; costs nothing
 story-check -s SERIES run BOOK/EDITION --eyes    # let it look at those pages
 story-check -s SERIES fresh BOOK/EDITION --eyes  # what people who know nothing think of the pictures
+story-check -s SERIES hand BOOK/EDITION --eyes   # is each character one drawing, also beside the other books?
 story-check -s SERIES gate BOOK/EDITION          # exit 0 only when the edition may be exported
 story-check -s SERIES findings BOOK/EDITION      # what is still open
 story-check -s SERIES decide BOOK/EDITION ID --by NAME --repair "Paint the door blue."
@@ -69,6 +70,21 @@ Viewers find something in every picture, so an empty list means that something w
 **What a second round shows.** Each changed version goes to two new viewers who hear nothing of the first ones. One comic's dummy had seven things that both readers wanted mended, its next version four, and none of the seven came up again. A picture book's dummy went from eight to five, and one of the eight was left. So count two things from round to round: how many there are, and how many old ones are left. Painted anew as a whole, a page can lose what was right: on three pages in a row the furniture was mended, and the cat became another cat. Look at such a sequence yourself before you ask viewers.
 
 `retire` marks an edition that is replaced: its findings are kept, whatever had been declined is open again, no checker asks about it any more, and it can never be exported. To take it back, delete its `retired.json`.
+
+## One hand
+
+A series needs one drawing of each character, from page to page and from book to book. `fresh` does not see that: asked about one book, nobody can compare it with another, and asked to sort pictures of two books, viewers put any difference down to the light.
+
+So `hand` tells two viewers something false: these pictures of one character were drawn by several illustrators, and the list is lost. Which are whose? Where there are seams, both cut at the same places and say what gave them away. Where one hand drew it, they have to contradict.
+
+```sh
+story-check hand --character frog --book first a*.png --book second b*.png --keep looks --eyes
+story-check -s SERIES hand BOOK/EDITION --eyes
+```
+
+`one-hand`: both contradict. `seams`: both cut alike (an adjusted Rand index of 0.5 or more); this blocks the export. `unclear`: they cut at different places, or only one does. For an edition, `[edition.figures]` in state.toml names its characters by what `fresh` calls them, such as `frog = "green frog"`; each is then compared with the other editions of the same kind that name it. An edition without that table is not held back, and `run` says that nobody has looked. At most eight pictures of each book are shown. Exit code 0 only when every character is one hand.
+
+The measure was tried twice. One puppy, painted for two books by an image model, seven pictures each: both viewers cut exactly between the books. One frog from ten pages of a book drawn in code: both answered that they find no second hand. Two limits belong to every result. Pictures in nearly the same pose are easy to keep alike, so the character has to run, sleep and turn. And a character who grows older between two books is meant to change; compare the same age as well. One hand is not yet a living one: that is for `fresh`.
 
 ## The checkers
 
