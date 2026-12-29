@@ -140,13 +140,27 @@ class Fresh:
                 box = (max(0, left), max(0, top), min(im.width, right), min(im.height, bottom))
                 im.convert("RGB").crop(box if box[0] < box[2] and box[1] < box[3] else None).save(path)
 
+    def pieces(self, figure):
+        """[(page, file, what it is made of)] of one figure, where it is large enough to be judged. `make_pieces` makes the files."""
+        cuts = self._cuts()
+        largest = self._largest(cuts)
+        return [(p, path, f"{sha256(self.pages[p])} {box}") for p, path, box in cuts.get(figure.strip().lower(), []) if _longest(box) >= BESIDE * largest[p]]
+
+    def make_pieces(self):
+        self._cut()
+
+    @staticmethod
+    def _largest(cuts):
+        out = {}
+        for p, _, box in (c for some in cuts.values() for c in some):
+            out[p] = max(out.get(p, 0), _longest(box))
+        return out
+
     def views(self):
         """Everything that is shown to somebody."""
         pages = list(self.pages)
         out = [View("alone", f"alone-{p}", [path], [p]) for p, path in self.pages.items()] if not self.dummy else []
-        largest = {}
-        for p, _, box in (c for cuts in self._cuts().values() for c in cuts):
-            largest[p] = max(largest.get(p, 0), _longest(box))
+        largest = self._largest(self._cuts())
         for name, cuts in self._cuts().items():
             slug = re.sub(r"\W+", "-", name)
             out += [View("large", f"large-{path.stem}", [path], [p], [box]) for p, path, box in cuts if _longest(box) >= BESIDE * largest[p]]
