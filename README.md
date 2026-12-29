@@ -28,7 +28,7 @@ BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3
     repair: Draw candle at 0.4 or smaller.
 ```
 
-`run` ends with what nobody looked at: a page without a picture, a figure or place the bible names no approved picture of, a retired edition (`nobody_looked` in the JSON).
+`run` ends with what nobody looked at: a page without a picture, a figure or place the bible names no approved picture of, a character of whom nobody has checked whether it is the same drawing in the other books (`hand`), a retired edition (`nobody_looked` in the JSON).
 
 Exit codes: 0 nothing open, 1 something is open, 2 could not run. `run` also exits 0 when nothing is open yet and pages are still to be looked at; it says how many (`due` in the JSON). Only `gate` answers whether a book is safe to export. `--json` prints JSON. The tool needs Python 3.11 and nothing else; looking at pictures also needs an agent, and `fresh` needs Pillow to cut figures out.
 
@@ -78,11 +78,11 @@ A series needs one drawing of each character, from page to page and from book to
 So `hand` tells two viewers something false: these pictures of one character were drawn by several illustrators, and the list is lost. Which are whose? Where there are seams, both cut at the same places and say what gave them away. Where one hand drew it, they have to contradict.
 
 ```sh
-story-check hand --character frog --book first a*.png --book second b*.png --keep looks --eyes
+story-check hand --character frog --from-book first a*.png --from-book second b*.png --keep looks --eyes
 story-check -s SERIES hand BOOK/EDITION --eyes
 ```
 
-`one-hand`: both contradict. `seams`: both cut alike (an adjusted Rand index of 0.5 or more); this blocks the export. `unclear`: they cut at different places, or only one does. For an edition, `[edition.figures]` in state.toml names its characters by what `fresh` calls them, such as `frog = "green frog"`; each is then compared with the other editions of the same kind that name it. An edition without that table is not held back, and `run` says that nobody has looked. At most eight pictures of each book are shown. Exit code 0 only when every character is one hand.
+`one-hand`: both contradict. `seams`: both cut alike (an adjusted Rand index of 0.5 or more); this blocks the export. `unclear`: they cut at different places, or only one does. For an edition, `[edition.figures]` in state.toml names its characters by what `fresh` calls them, such as `frog = "green frog"`; each is then compared with the other editions of the same kind that name it. An edition without that table is not held back, and `run` says that nobody has looked. At most eight pictures of each book are shown. Exit code 1 when a character comes apart or has not been looked at; an `unclear` one is 0, so read the `verdict`. With `--json`: `characters`, each with `due` and `verdict` (`null` while due), then `agree` and `viewers`; `nobody_looked`, `failed`, `cost_usd`.
 
 The measure was tried twice. One puppy, painted for two books by an image model, seven pictures each: both viewers cut exactly between the books. One frog from ten pages of a book drawn in code: both answered that they find no second hand. Two limits belong to every result. Pictures in nearly the same pose are easy to keep alike, so the character has to run, sleep and turn. And a character who grows older between two books is meant to change; compare the same age as well. One hand is not yet a living one: that is for `fresh`.
 
@@ -106,7 +106,7 @@ These compare the pictures with the plan. They help whoever paints, and they can
 
 The agent is the `claude` command, with the model `opus`. For another one, set `STORY_CHECK_AGENT` to a command that reads `{"prompt", "images", "schema", "model", "effort"}` as JSON on stdin and prints `{"answer": ..., "cost_usd": ...}`. Pages are sent to whatever service that agent uses. `claude` runs in a temporary folder that holds copies of the pages it is asked about, and may read only there; your own command sets its own limits. An answer that does not have the asked shape is refused and not kept. Answers are kept in `looks/` with a hash of the question and the pictures, so only what changed is asked again. `run` without `--eyes`, `plan` and every other command cost nothing.
 
-Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, something that two fresh viewers want mended, or a retired edition.
+Without an answer nothing passes: a page that has not been looked at since it changed keeps the gate closed, as does an open finding that BREAKS THE STORY, a picture that fresh eyes have not seen, something that two fresh viewers want mended, a character named in `[edition.figures]` that `hand` has not looked at or in which two viewers find the same seams, or a retired edition.
 
 ### How well it sees
 

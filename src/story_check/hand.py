@@ -84,19 +84,19 @@ class Hand:
         return failed if self.due() else []
 
     def result(self):
-        """{verdict, agree, viewers: [{sure, piles: [{pictures, why}]}]}; None while somebody is due.
+        """{character, due, verdict, agree, viewers: [{sure, piles: [{pictures, why}]}]}; while somebody is due, the verdict is None and nothing follows it.
 
         `one-hand`: every viewer contradicts and makes one pile. `seams`: they cut at the same places. `unclear`: each cuts elsewhere, or only one cuts.
         """
         seen = [(self.eyes.kept(q), self._piles(self.eyes.kept(q), order)) for q, order in self.looks()]
         if any(piles is None for _, piles in seen):
-            return None
+            return {"character": self.character, "due": True, "verdict": None}
         labels = [{p.made_of: i for i, (some, _) in enumerate(piles) for p in some} for _, piles in seen]
         cuts = [[label[p.made_of] for p in self.pictures] for label in labels]
         agree = round(min(agreement(cuts[0], c) for c in cuts[1:]), 2)
         piled = [len(piles) for _, piles in seen]
         verdict = "one-hand" if max(piled) == 1 else "seams" if min(piled) > 1 and agree >= SAME_CUT else "unclear"
-        return {"character": self.character, "verdict": verdict, "agree": agree,
+        return {"character": self.character, "due": False, "verdict": verdict, "agree": agree,
                 "viewers": [{"sure": a["sure"], "piles": [{"pictures": sorted(f"{p.book} {p.page}" for p in some), "why": why} for some, why in piles]} for a, piles in seen]}
 
 
@@ -143,7 +143,7 @@ def closed_because(hands):
     out = []
     for h in hands:
         r = h.result()
-        if r is None:
+        if r["due"]:
             out.append(f"nobody has looked whether {h.character} is one drawing across the series (story-check hand)")
         elif r["verdict"] == "seams":
             out.append(f"{h.character} comes apart: two viewers, each alone, saw the same change of illustrator")

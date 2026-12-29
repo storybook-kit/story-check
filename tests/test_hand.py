@@ -52,7 +52,7 @@ class OneHand(unittest.TestCase):
         h = self.answered(lambda p: p.book, lambda p: p.book)
         kept = h.eyes.kept
         h.eyes.kept = lambda q: {**kept(q), "piles": kept(q)["piles"][:1]}
-        self.assertEqual((len(h.due()), h.result()), (2, None))
+        self.assertEqual((len(h.due()), h.result()["verdict"]), (2, None))
         self.assertIn("nobody has looked", hand.closed_because([h])[0])
 
     def test_few_pictures_are_refused_and_many_are_spread(self):
@@ -73,12 +73,12 @@ class CommandLine(unittest.TestCase):
         return agent(path)
 
     def test_loose_pictures(self):
-        call = ["--json", "hand", "--character", "nib", "--book", "one", *self.pages[:3], "--book", "two", *self.pages[3:], "--keep", self.root / "looks"]
-        self.assertEqual(json.loads(cli(*call)[1])["characters"], {"nib": None})
+        call = ["--json", "hand", "--character", "nib", "--from-book", "one", *self.pages[:3], "--from-book", "two", *self.pages[3:], "--keep", self.root / "looks"]
+        self.assertEqual(json.loads(cli(*call)[1])["characters"], {"nib": {"character": "nib", "due": True, "verdict": None}})
         with self.answers(piles={"piles": [{"pictures": [1, 2, 3, 4, 5], "why": "one hand"}], "sure": 90}):
             code, out, _ = cli(*call, "--eyes")
         self.assertEqual((code, json.loads(out)["characters"]["nib"]["verdict"]), (0, "one-hand"))
-        self.assertEqual(cli("hand", "--character", "nib", "--book", "one", "nowhere.png", "--keep", "x")[0], 2)
+        self.assertEqual(cli("hand", "--character", "nib", "--from-book", "one", "nowhere.png", "--keep", "x")[0], 2)
 
     @unittest.skipUnless(Image, "needs Pillow")
     def test_an_edition_beside_the_others_and_the_gate(self):
@@ -93,8 +93,13 @@ class CommandLine(unittest.TestCase):
         self.assertIn("nobody has looked whether nib is one drawing", cli("-s", self.root, "gate", target)[1])
         with self.answers(piles={"piles": [{"pictures": [1, 2], "why": "round eyes"}, {"pictures": [3, 4, 5], "why": "dots"}], "sure": 60}):
             code, out, _ = cli("-s", self.root, "hand", target, "--eyes")
-        self.assertEqual(code, 1)
+        # the stub sorts by number, and each viewer has another order: so they cut elsewhere
+        self.assertEqual(code, 0)
+        self.assertIn("unclear", out)
         self.assertIn("round eyes", out)
+        with mock.patch.object(hand.Hand, "result", return_value={"character": "nib", "due": False, "verdict": "seams", "agree": 1.0, "viewers": []}):
+            self.assertEqual(cli("-s", self.root, "hand", target)[0], 1)
+            self.assertIn("nib comes apart", cli("-s", self.root, "gate", target)[1])
 
     def test_too_few_pictures_are_said(self):
         look_fresh(self.root)
