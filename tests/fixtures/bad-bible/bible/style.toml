@@ -1,0 +1,6 @@
+# Rules may stand in sections of their own, beside the editions.
+[passing]
+rule = { id = "NO-OPEN-FAULT", source = "owner" }
+
+[notes]
+rule = { id = "TWICE", source = "owner", date = 2026-01-02 }

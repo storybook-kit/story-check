@@ -269,6 +269,9 @@ def load(root):
         items = data.get(key, [])
         found[file] = _by_id(items, key, problems)
         _collect_rules(items, key, b, problems)
+        for name, section in data.items():
+            if name != key and not (file == "timeline" and name == "watch"):
+                _collect_rules(section, f"{file} {name}", b, problems)
     b.characters, b.places, b.props = found["characters"], found["places"], found["props"]
     b.stories, b.editions, b.facts = found["timeline"], found["style"], found["facts"]
     b.questions = found["questions"]
