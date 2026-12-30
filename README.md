@@ -7,6 +7,7 @@ A series keeps its rules as data: how old and how big each character is on a dat
 ```sh
 pip install git+https://github.com/storybook-kit/story-check
 story-check -s SERIES bible                      # is the bible itself in order?
+story-check -s SERIES bible --same-as origin/main  # exit 1 when this checkout's bible/ has drifted from the one kept on main
 story-check -s SERIES run                        # every book and the timeline
 story-check -s SERIES run BOOK/EDITION           # one edition of one book
 story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not looked at yet; costs nothing
@@ -21,6 +22,8 @@ story-check -s SERIES seen BOOK/EDITION ID --by NAME --what "Blue in version 3."
 story-check -s SERIES grade BOOK/EDITION ID DISTRACTS --by NAME --reason "A child would look for the dog."
 story-check -s SERIES left BOOK/EDITION          # what is still there, why, and who decided
 ```
+
+`bible --same-as REF` compares `bible/` with its copy at git REF and names each file that is `changed`, `missing` (at REF only) or `extra` (here only); files ignored by git are not compared. Exit 1 when any differs, 2 with nothing on stdout when git cannot tell (unknown ref, not a repository, no git). With `--json`: `same_as`, `same` and `differ`, a list of `{file, state}`.
 
 ```
 BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3.2

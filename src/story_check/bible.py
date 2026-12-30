@@ -9,6 +9,8 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
+import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -279,3 +281,44 @@ def load(root):
     if problems:
         raise BibleError(problems)
     return b
+
+
+def _git(folder, *args):
+    try:
+        run = subprocess.run(["git", "-C", str(folder), *args], capture_output=True)
+    except OSError as e:
+        raise BibleError([f"git: not available ({e.strerror or e})"]) from None
+    if run.returncode:
+        raise BibleError([f"git {' '.join(args)}: {run.stderr.decode(errors='replace').strip() or 'failed'}"])
+    return run.stdout
+
+
+def _paths(raw):
+    return [os.fsdecode(p) for p in raw.split(b"\0") if p]
+
+
+def differ_from(root, ref):
+    """Each file of the series' bible/ that differs from its copy at git `ref`: a list of (file, state), empty when they agree.
+
+    state is "changed", "missing" (at `ref`, not here) or "extra" (here, not at `ref`). One bible is kept on one branch; a checkout on
+    another branch reads a copy that can fall behind. Files ignored by git are not compared. Raises BibleError when git cannot tell.
+    """
+    folder = Path(root) / "bible"
+    if not folder.is_dir():
+        raise BibleError([f"{folder}: no such folder"])
+    prefix = _git(folder, "rev-parse", "--show-prefix").decode().strip()
+    try:
+        _git(folder, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    except BibleError:
+        raise BibleError([f"{ref}: no such commit or branch (fetch first?)"]) from None
+    theirs = {p[len(prefix):]: p for p in _paths(_git(folder, "ls-tree", "-r", "-z", "--name-only", "--full-tree", ref, "--", prefix))}
+    ours = set(_paths(_git(folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard")))
+    differ = []
+    for name in sorted(set(theirs) | ours):
+        if name not in ours or not (folder / name).is_file():
+            differ.append((name, "missing"))
+        elif name not in theirs:
+            differ.append((name, "extra"))
+        elif (folder / name).read_bytes() != _git(folder, "show", f"{ref}:{theirs[name]}"):
+            differ.append((name, "changed"))
+    return differ

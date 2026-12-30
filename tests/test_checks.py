@@ -1,5 +1,6 @@
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -120,6 +121,50 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(cli("-s", FIXTURES / "nowhere", "bible")[0], 2)
         self.assertEqual(cli("-s", FIXTURES / "clean", "run", "long-candle/film")[0], 2)
         self.assertEqual(cli("-s", FIXTURES / "clean", "run", "no-book")[0], 2)
+
+
+class SameAs(unittest.TestCase):
+    """bible --same-as REF: a copy of the bible on another branch has not fallen behind."""
+
+    def setUp(self):
+        self.root = copy_of(self, "clean")
+        self.git = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True, capture_output=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "one")
+
+    def test_same(self):
+        code, out, _ = cli("-s", self.root, "bible", "--same-as", "main")
+        self.assertEqual((code, out.strip()), (0, "bible/ is the same as main"))
+
+    def test_changed_added_and_missing(self):
+        (self.root / "bible/places.toml").write_text((self.root / "bible/places.toml").read_text() + "\n# later\n")
+        (self.root / "bible/extra.toml").write_text("")
+        name = sorted(p.name for p in (self.root / "bible").glob("*.toml") if p.name not in ("places.toml", "extra.toml", "series.toml"))[0]
+        (self.root / "bible" / name).unlink()
+        code, out, _ = cli("-s", self.root, "--json", "bible", "--same-as", "main")
+        self.assertEqual(code, 1)
+        got = json.loads(out)
+        self.assertFalse(got["same"])
+        self.assertEqual(sorted((d["file"], d["state"]) for d in got["differ"]), sorted([("places.toml", "changed"), ("extra.toml", "extra"), (name, "missing")]))
+
+    def test_unusual_file_name(self):
+        (self.root / "bible/café notes.md").write_text("x")
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "two")
+        code, out, _ = cli("-s", self.root, "bible", "--same-as", "main")
+        self.assertEqual((code, out.strip()), (0, "bible/ is the same as main"))
+
+    def test_unknown_ref(self):
+        code, _, err = cli("-s", self.root, "bible", "--same-as", "nope")
+        self.assertEqual(code, 2)
+        self.assertIn("nope: no such commit or branch", err)
+
+    def test_not_a_repository(self):
+        plain = copy_of(self, "clean")
+        code, out, err = cli("-s", plain, "--json", "bible", "--same-as", "main")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("bible: ", err)
 
 
 if __name__ == "__main__":

@@ -58,6 +58,18 @@ def _split(target):
 
 
 def cmd_bible(args):
+    if args.same_as:
+        differ = bibles.differ_from(args.series, args.same_as)
+        if args.json:
+            print(json.dumps({"same_as": args.same_as, "same": not differ, "differ": [{"file": f, "state": st} for f, st in differ]}))
+        elif differ:
+            word = {"changed": "changed", "missing": f"only at {args.same_as}", "extra": f"not at {args.same_as}"}
+            print(f"bible/ differs from {args.same_as} in {len(differ)} file(s):")
+            for f, st in differ:
+                print(f"  {f}: {word[st]}")
+        else:
+            print(f"bible/ is the same as {args.same_as}")
+        return 1 if differ else 0
     b = bibles.load(args.series)
     counts = {"characters": b.characters, "places": b.places, "props": b.props, "stories": b.stories, "rules": b.rules}
     if args.json:
@@ -618,7 +630,9 @@ def parser():
     p.add_argument("-s", "--series", type=Path, default=Path("."), help="the series' folder, which holds bible/ and books/ (default: here)")
     p.add_argument("--json", action="store_true", help="print JSON")
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("bible", help="load the bible and name everything that is wrong with it").set_defaults(run=cmd_bible)
+    bb = sub.add_parser("bible", help="load the bible and name everything that is wrong with it")
+    bb.add_argument("--same-as", metavar="REF", help="instead: exit 1 when bible/ differs from its copy at git REF (e.g. origin/main), naming each file; 2, with nothing on stdout, when git cannot tell")
+    bb.set_defaults(run=cmd_bible)
     r = sub.add_parser("run", help="check a book, one of its editions, or the whole series")
     r.add_argument("--dry-run", action="store_true", help="write no findings")
     r.add_argument("--eyes", action="store_true", help="ask an agent to look at every page that is due; costs money or usage")
