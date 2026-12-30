@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import subprocess
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -279,3 +280,36 @@ def load(root):
     if problems:
         raise BibleError(problems)
     return b
+
+
+def _git(folder, *args):
+    run = subprocess.run(["git", "-C", str(folder), *args], capture_output=True)
+    if run.returncode:
+        raise BibleError([f"git {' '.join(args)}: {run.stderr.decode(errors='replace').strip() or 'failed'}"])
+    return run.stdout
+
+
+def differ_from(root, ref):
+    """Each file of the series' bible/ that differs from its copy at git `ref`, with how: a list of (name, how), empty when they agree.
+
+    One bible is kept on one branch; a checkout on another branch reads a copy that can fall behind. Files ignored by git are not compared.
+    """
+    folder = Path(root) / "bible"
+    if not folder.is_dir():
+        raise BibleError([f"{folder}: no such folder"])
+    prefix = _git(folder, "rev-parse", "--show-prefix").decode().strip()
+    try:
+        _git(folder, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    except BibleError:
+        raise BibleError([f"{ref}: no such commit or branch (fetch first?)"]) from None
+    theirs = {line[len(prefix):]: line for line in _git(folder, "ls-tree", "-r", "--name-only", "--full-tree", ref, "--", prefix).decode().splitlines()}
+    ours = {line for line in _git(folder, "ls-files", "--cached", "--others", "--exclude-standard").decode().splitlines()}
+    differ = []
+    for name in sorted(set(theirs) | ours):
+        if name not in ours or not (folder / name).is_file():
+            differ.append((name, f"only at {ref}"))
+        elif name not in theirs:
+            differ.append((name, "not at " + ref))
+        elif (folder / name).read_bytes() != _git(folder, "show", f"{ref}:{theirs[name]}"):
+            differ.append((name, "changed"))
+    return differ

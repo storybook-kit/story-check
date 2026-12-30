@@ -7,6 +7,7 @@ A series keeps its rules as data: how old and how big each character is on a dat
 ```sh
 pip install git+https://github.com/storybook-kit/story-check
 story-check -s SERIES bible                      # is the bible itself in order?
+story-check -s SERIES bible --same-as origin/main  # exit 1 when this checkout's bible/ has drifted from the one kept on main
 story-check -s SERIES run                        # every book and the timeline
 story-check -s SERIES run BOOK/EDITION           # one edition of one book
 story-check -s SERIES plan BOOK/EDITION          # which pages an agent has not looked at yet; costs nothing

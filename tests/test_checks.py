@@ -124,3 +124,33 @@ class CommandLine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SameAs(unittest.TestCase):
+    """bible --same-as REF: a copy of the bible on another branch has not fallen behind."""
+
+    def setUp(self):
+        import subprocess
+        self.root = copy_of(self, "clean")
+        self.git = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True, capture_output=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "one")
+
+    def test_same(self):
+        code, out, _ = cli("-s", self.root, "bible", "--same-as", "main")
+        self.assertEqual((code, out.strip()), (0, "bible/ is the same as main"))
+
+    def test_changed_added_and_missing(self):
+        (self.root / "bible/places.toml").write_text((self.root / "bible/places.toml").read_text() + "\n# later\n")
+        (self.root / "bible/extra.toml").write_text("")
+        name = sorted(p.name for p in (self.root / "bible").glob("*.toml") if p.name not in ("places.toml", "extra.toml", "series.toml"))[0]
+        (self.root / "bible" / name).unlink()
+        code, out, _ = cli("-s", self.root, "--json", "bible", "--same-as", "main")
+        self.assertEqual(code, 1)
+        self.assertEqual(sorted(map(tuple, json.loads(out)["differ"])), sorted([("places.toml", "changed"), ("extra.toml", "not at main"), (name, "only at main")]))
+
+    def test_unknown_ref(self):
+        code, _, err = cli("-s", self.root, "bible", "--same-as", "nope")
+        self.assertEqual(code, 2)
+        self.assertIn("nope: no such commit or branch", err)
