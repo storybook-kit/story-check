@@ -1,5 +1,6 @@
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -122,15 +123,10 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(cli("-s", FIXTURES / "clean", "run", "no-book")[0], 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SameAs(unittest.TestCase):
     """bible --same-as REF: a copy of the bible on another branch has not fallen behind."""
 
     def setUp(self):
-        import subprocess
         self.root = copy_of(self, "clean")
         self.git = lambda *a: subprocess.run(["git", "-C", str(self.root), *a], check=True, capture_output=True)
         self.git("init", "-q", "-b", "main")
@@ -148,9 +144,28 @@ class SameAs(unittest.TestCase):
         (self.root / "bible" / name).unlink()
         code, out, _ = cli("-s", self.root, "--json", "bible", "--same-as", "main")
         self.assertEqual(code, 1)
-        self.assertEqual(sorted(map(tuple, json.loads(out)["differ"])), sorted([("places.toml", "changed"), ("extra.toml", "not at main"), (name, "only at main")]))
+        got = json.loads(out)
+        self.assertFalse(got["same"])
+        self.assertEqual(sorted((d["file"], d["state"]) for d in got["differ"]), sorted([("places.toml", "changed"), ("extra.toml", "extra"), (name, "missing")]))
+
+    def test_unusual_file_name(self):
+        (self.root / "bible/café notes.md").write_text("x")
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "two")
+        code, out, _ = cli("-s", self.root, "bible", "--same-as", "main")
+        self.assertEqual((code, out.strip()), (0, "bible/ is the same as main"))
 
     def test_unknown_ref(self):
         code, _, err = cli("-s", self.root, "bible", "--same-as", "nope")
         self.assertEqual(code, 2)
         self.assertIn("nope: no such commit or branch", err)
+
+    def test_not_a_repository(self):
+        plain = copy_of(self, "clean")
+        code, out, err = cli("-s", plain, "--json", "bible", "--same-as", "main")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("bible: ", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

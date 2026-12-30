@@ -59,17 +59,14 @@ def _split(target):
 
 def cmd_bible(args):
     if args.same_as:
-        try:
-            differ = bibles.differ_from(args.series, args.same_as)
-        except bibles.BibleError as e:
-            print("\n".join(e.problems), file=sys.stderr)
-            return 2
+        differ = bibles.differ_from(args.series, args.same_as)
         if args.json:
-            print(json.dumps({"same_as": args.same_as, "differ": differ}))
+            print(json.dumps({"same_as": args.same_as, "same": not differ, "differ": [{"file": f, "state": st} for f, st in differ]}))
         elif differ:
+            word = {"changed": "changed", "missing": f"only at {args.same_as}", "extra": f"not at {args.same_as}"}
             print(f"bible/ differs from {args.same_as} in {len(differ)} file(s):")
-            for name, how in differ:
-                print(f"  {name}: {how}")
+            for f, st in differ:
+                print(f"  {f}: {word[st]}")
         else:
             print(f"bible/ is the same as {args.same_as}")
         return 1 if differ else 0
@@ -634,7 +631,7 @@ def parser():
     p.add_argument("--json", action="store_true", help="print JSON")
     sub = p.add_subparsers(dest="command", required=True)
     bb = sub.add_parser("bible", help="load the bible and name everything that is wrong with it")
-    bb.add_argument("--same-as", metavar="REF", help="instead: exit 1 when bible/ differs from its copy at git REF (e.g. origin/main), naming each file; 2 when git cannot tell")
+    bb.add_argument("--same-as", metavar="REF", help="instead: exit 1 when bible/ differs from its copy at git REF (e.g. origin/main), naming each file; 2, with nothing on stdout, when git cannot tell")
     bb.set_defaults(run=cmd_bible)
     r = sub.add_parser("run", help="check a book, one of its editions, or the whole series")
     r.add_argument("--dry-run", action="store_true", help="write no findings")

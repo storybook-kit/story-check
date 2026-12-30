@@ -23,6 +23,8 @@ story-check -s SERIES grade BOOK/EDITION ID DISTRACTS --by NAME --reason "A chil
 story-check -s SERIES left BOOK/EDITION          # what is still there, why, and who decided
 ```
 
+`bible --same-as REF` compares `bible/` with its copy at git REF and names each file that is `changed`, `missing` (at REF only) or `extra` (here only); files ignored by git are not compared. Exit 1 when any differs, 2 with nothing on stdout when git cannot tell (unknown ref, not a repository, no git). With `--json`: `same_as`, `same` and `differ`, a list of `{file, state}`.
+
 ```
 BREAKS THE STORY  page 4.1  [state CANDLE]  candle is 0.55 here and was 0.4 in 3.2
     a reader would believe: It is another one, or it changed by magic.
