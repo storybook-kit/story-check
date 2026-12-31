@@ -77,7 +77,7 @@ class Review:
         return wrong
 
     def _basis(self, checker, page):
-        """What a finding about this page rests on: the picture and, for the picture checker, what it was compared with."""
+        """What a finding about this page rests on: the picture and what it was compared with, and for `retouch` what the mend was meant to change."""
         parts = [sha256(self.edition.pages[page])]
         if checker == "picture":
             rows = [r for r in self.edition.pictures if page_of(r["at"]) == page]
@@ -89,8 +89,9 @@ class Review:
         elif checker == "lettering":
             parts.append(lettering.expected(self.bible, self.book, self.edition, page))
         elif checker == "retouch":
-            before = retouch.befores(self.edition).get(page, (None, ""))[0]
+            before, meant = retouch.befores(self.edition).get(page, (None, ""))
             parts.append(sha256(before) if before and before.is_file() else "")      # a picture before that is gone keeps the gate shut
+            parts.append(meant)         # what was meant decides what counts as a change besides it, so a new meant asks again
         elif checker in ("likeness", "setting"):
             parts += [q.fingerprint("", "") for q in design.questions(self.bible, self.book, self.edition, page) if q.checker == checker]
         return digest(parts)
