@@ -89,7 +89,8 @@ class Review:
         elif checker == "lettering":
             parts.append(lettering.expected(self.bible, self.book, self.edition, page))
         elif checker == "retouch":
-            parts.append(sha256(retouch.befores(self.edition)[page][0]))
+            before = retouch.befores(self.edition).get(page, (None, ""))[0]
+            parts.append(sha256(before) if before and before.is_file() else "")      # a picture before that is gone keeps the gate shut
         elif checker in ("likeness", "setting"):
             parts += [q.fingerprint("", "") for q in design.questions(self.bible, self.book, self.edition, page) if q.checker == checker]
         return digest(parts)

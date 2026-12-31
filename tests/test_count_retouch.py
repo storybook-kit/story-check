@@ -22,19 +22,36 @@ class Counting(unittest.TestCase):
         found = [(n, thing) for n, thing, _ in counts.claims("She fell over, with all ten of her legs waving. Four little chicks ran. Both shoes were wet.")]
         self.assertEqual(found, [(10, "legs"), (4, "chicks"), (2, "shoes")])
 
+    def test_a_crabs_eye_stalks_are_not_counted_as_legs(self):
+        """A real agent's answer, kept in tests/fixtures/counting: ten legs are her eight walking legs and two claws."""
+        root = copy_of(self, "counting")
+        _, out, _ = cli("-s", root, "--json", "run", "kaya/good", "--checker", "count")
+        got = json.loads(out)
+        self.assertEqual((got["due"], [f for f in got["findings"] if f["checker"] == "count"]), ([], []))
+        answer = json.loads((root / "books/kaya/good/looks/count-1.json").read_text())["answer"]["counts"][0]
+        self.assertEqual((answer["said"], answer["seen"], len(answer["counted"])), (10, 10, 10))
+        self.assertTrue(any("eye stalk" in x for x in answer["left_out"]))
+
+    def test_a_count_finding_asks_for_a_count_on_the_painting_before_any_mend(self):
+        answer = {"counts": [{"words": "all ten of her legs", "thing": "legs", "said": 10, "seen": 12, "all_shown": True,
+                              "counted": [f"leg {i}" for i in range(1, 13)], "left_out": []}]}
+        [f] = counts.check(edition(), {"5": answer})
+        self.assertIn("leg 12", f.wrong)
+        self.assertTrue(f.repair.startswith("Count them yourself on the painting"))
+
     def test_a_count_that_differs_is_a_finding(self):
-        answer = {"counts": [{"words": "all ten of her legs", "thing": "legs", "said": 10, "seen": 12, "all_shown": True}]}
+        answer = {"counts": [{"words": "all ten of her legs", "thing": "legs", "said": 10, "seen": 12, "all_shown": True, "counted": [], "left_out": []}]}
         [f] = counts.check(edition(), {"5": answer})
         self.assertEqual((f.checker, f.at, f.kind, f.grade), ("count", "5", "count", "DISTRACTS"))
         self.assertIn("12", f.wrong)
 
     def test_what_may_be_hidden_or_go_on_across_the_gutter_is_no_finding(self):
-        answer = {"counts": [{"words": "four chicks", "thing": "chicks", "said": 4, "seen": 3, "all_shown": False},
-                             {"words": "three stairs", "thing": "stairs", "said": 3, "seen": 3, "all_shown": True}]}
+        answer = {"counts": [{"words": "four chicks", "thing": "chicks", "said": 4, "seen": 3, "all_shown": False, "counted": [], "left_out": []},
+                             {"words": "three stairs", "thing": "stairs", "said": 3, "seen": 3, "all_shown": True, "counted": [], "left_out": []}]}
         self.assertEqual(counts.check(edition(), {"2": answer}), [])
 
     def test_the_key_does_not_hang_on_the_agents_words(self):
-        said = lambda thing: {"counts": [{"words": "ten legs", "thing": thing, "said": 10, "seen": 12, "all_shown": True}]}
+        said = lambda thing: {"counts": [{"words": "ten legs", "thing": thing, "said": 10, "seen": 12, "all_shown": True, "counted": [], "left_out": []}]}
         self.assertEqual(counts.check(edition(), {"5": said("legs")})[0].key, counts.check(edition(), {"5": said("walking legs and claws")})[0].key)
 
 

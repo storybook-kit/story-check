@@ -28,12 +28,16 @@ COUNT = re.compile(rf"\b(?:all\s+)?(?P<n>{'|'.join(sorted(NUMBERS, key=len, reve
 
 PROMPT = ("This is one page of a picture book. Read the words printed on it. Wherever they give a number of things a reader can see "
           "(\"all ten of her legs\", \"four chicks\", \"three stairs\", \"both shoes\"), count those things in the picture of this page. "
-          "Count what is drawn, one by one, not what ought to be there: legs, arms, claws, fingers, wings, ears, eyes, animals, candles, "
-          "steps, windows, whatever the words number. A count of the words alone (a time of day, \"count to a hundred\", \"one more "
-          "time\") is not about the picture: leave it out. `said` is the number the words give, `seen` the number you count. "
-          "`all_shown` is false when some of them may be hidden, cut off at the edge, or go on onto the facing page, so that the picture "
-          "cannot show them all. An empty list is a good answer for a page whose words number nothing that can be seen.")
-SCHEMA = obj(counts=array(obj(words=TEXT, thing=TEXT, said=NUMBER, seen=NUMBER, all_shown=FLAG)))
+          "Count only the thing the words name, taken as a reader of the book takes it: a crab's ten legs are her eight walking legs and "
+          "her two claws, a hen's chicks are the chicks and not the hen. Never count what only looks like it: eye stalks, feelers, "
+          "antennae, whiskers, tails, fins, shadows or reflections are no legs, a drawn picture of a chick is no chick. Count what is "
+          "drawn, one by one, not what ought to be there. In `counted`, name each one you counted by its place, such as \"left 1\" to "
+          "\"left 4\", \"right claw\", \"chick by the gate\"; in `left_out`, name what looks like them and was not counted, and why. "
+          "A count of the words alone (a time of day, \"count to a hundred\", \"one more time\") is not about the picture: leave it out. "
+          "`said` is the number the words give, `seen` the number you counted. `all_shown` is false when some of them may be hidden, cut "
+          "off at the edge, or go on onto the facing page, so that the picture cannot show them all. An empty list is a good answer for a "
+          "page whose words number nothing that can be seen.")
+SCHEMA = obj(counts=array(obj(words=TEXT, thing=TEXT, said=NUMBER, seen=NUMBER, counted=array(TEXT), left_out=array(TEXT), all_shown=FLAG)))
 
 
 def claims(text):
@@ -86,7 +90,9 @@ def check(edition, answers):
             # the agent words the thing its own way each time, so the key holds the number the text gives
             n = seen[page, said] = seen.get((page, said), 0) + 1
             out.append(Finding(CHECKER, page, f"{said}" if n == 1 else f"{said} ({n})", "count",
-                               f"The words say \"{c['words']}\": {said} {thing}. The picture shows {got}.",
-                               "DISTRACTS", believes=f"A child who counts finds {got}, not {said}, and asks which is right.",
-                               repair=f"Paint {said} {thing}, or change the number in the words to {got}."))
+                               f"The words say \"{c['words']}\": {said} {thing}. The agent counted {got}: {', '.join(c['counted']) or 'none'}"
+                               + (f"; left out: {', '.join(c['left_out'])}" if c["left_out"] else "") + ".",
+                               "DISTRACTS", believes=f"A child who counts may find {got}, not {said}, and ask which is right.",
+                               repair=f"Count them yourself on the painting the page was made from, by the list above, before anything is mended. "
+                                      f"An agent miscounts too: if there are {said}, nothing is wrong. Only if there are {got}, paint {said} or change the words."))
     return out
