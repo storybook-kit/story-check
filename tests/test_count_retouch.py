@@ -1,5 +1,6 @@
 import json
 import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -117,6 +118,23 @@ class Retouching(unittest.TestCase):
         before.write_bytes(before.read_bytes() + b"another")
         _, out, _ = cli("-s", root, "plan", "long-candle/good", "--checker", "retouch")
         self.assertIn("retouch-4", out)
+
+
+    def test_a_new_meant_asks_again_and_a_change_it_now_names_is_no_longer_a_finding(self):
+        root, folder = self.mended(meant="the fifth stair painted out")
+        said = Path(self.enterContext(tempfile.TemporaryDirectory())) / "words.json"
+        said.write_text(json.dumps({"answer": {"mend": "done", "mend_note": "", "changes": [
+            {"where": "the words", "kind": "other", "what": "a line was reworded", "grade": "BREAKS"}]}, "cost_usd": 0.5}))
+        with agent(said):
+            _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes", "--checker", "retouch")
+        self.assertEqual([f["at"] for f in json.loads(out)["findings"] if f["checker"] == "retouch"], ["4"])
+        state = folder / "state.toml"
+        state.write_text(state.read_text().replace("the fifth stair painted out", "the fifth stair painted out, and a line reworded"))
+        _, out, _ = cli("-s", root, "plan", "long-candle/good", "--checker", "retouch")
+        self.assertIn("retouch-4", out)
+        with agent(FIXTURES / "nothing-wrong.json"):
+            _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes", "--checker", "retouch")
+        self.assertEqual([f for f in json.loads(out)["findings"] if f["checker"] == "retouch"], [])
 
 
 if __name__ == "__main__":
