@@ -101,9 +101,20 @@ These compare the pictures with the plan. They help whoever paints, and they can
 | `picture` | what is on a page with the state table and the bible: who, where, facing, sizes measured from boxes, steps counted, sides | yes |
 | `likeness`, `setting` | a page with the approved picture of a character's stage, or of a place | yes |
 | `lettering` | the writing on a page with the `words` of its rows, and with what each volume prints on its cover, back or last page | yes |
+| `count` | every number the words on a page give of things that can be seen ("all ten of her legs", "four chicks") with how many the picture shows; asked only of a book whose text numbers something | yes |
+| `retouch` | a mended page with the picture it replaced: whatever changed besides the mend, and whether the mend was done | yes |
 | `reader` | the finished pages alone, read by somebody who has not seen the text; then that account with the text | yes |
 | `words` | word and balloon limits, reading grade; reading aloud | for reading aloud |
 | `rights` | writing painted into the art | yes |
+
+A mend is looked at when the edition names the picture it replaced, in `state.toml`:
+
+```toml
+[edition.before]
+5 = { file = "before/p005.webp", meant = "two of the crab's legs painted out, so she has ten" }
+```
+
+`meant` says what the mend was for; without it every difference is asked for. The look is asked again when either picture changes.
 
 **The agent never sees the state table.** It gets the names and looks of what the bible knows, and neutral questions such as "at which end are the steps highest?". It reports what is drawn, and the program compares. An agent that is told what to find tends to find it.
 

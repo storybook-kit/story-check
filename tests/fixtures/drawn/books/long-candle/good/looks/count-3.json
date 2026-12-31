@@ -1,0 +1,26 @@
+{
+ "format": 2,
+ "question": "count-3",
+ "pages": [
+  "3"
+ ],
+ "fingerprint": "8720dbdb15856225ae7d3f479101e0d1a2ee8a30eb86ac6f7e28bcf9fbb23238",
+ "images": {
+  "3.png": "7f3f34df155502dafbba55e3d6e3f2318f4601f02697583011b921aac39ac85b"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-31",
+ "cost_usd": 0.04206,
+ "answer": {
+  "counts": [
+   {
+    "words": "Now both of them were dripping.",
+    "thing": "dripping things (Nib and the candle)",
+    "said": 2,
+    "seen": 2,
+    "all_shown": true
+   }
+  ]
+ }
+}

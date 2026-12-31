@@ -1,13 +1,13 @@
 """One review of one edition: which questions there are, which are still due, and the findings of all checkers."""
 from __future__ import annotations
 
-from . import design, lettering, picture, reader, script, state, words
+from . import counts, design, lettering, picture, reader, retouch, script, state, words
 from .bible import digest
 from .book import sha256
 from .eyes import Eyes, Misshapen
 from .findings import Ledger, page_of
 
-SEEING = ("picture", "lettering", "likeness", "setting", "reader")
+SEEING = ("picture", "lettering", "likeness", "setting", "count", "retouch", "reader")
 READING = ("script", "words")
 
 
@@ -44,6 +44,9 @@ class Review:
         for page in self.edition.pages:
             if self.page in (None, page) and {"likeness", "setting"} & set(self.checkers):
                 out += [q for q in design.questions(self.bible, self.book, self.edition, page) if q.checker in self.checkers]
+        for checker, ask in (("count", lambda p: counts.question(self.book, self.edition, p)), ("retouch", lambda p: retouch.question(self.edition, p))):
+            if checker in self.checkers:
+                out += [q for p in self.edition.pages if self.page in (None, p) and (q := ask(p))]
         if "reader" in self.checkers and self.page is None:
             q = reader.question(self.edition)
             if q:
@@ -85,6 +88,8 @@ class Review:
             parts += [[who, tall] for r in rows for m in state.moments(r) for who in m.get("who", {}) if (tall := picture.heights(b, who, story))]
         elif checker == "lettering":
             parts.append(lettering.expected(self.bible, self.book, self.edition, page))
+        elif checker == "retouch":
+            parts.append(sha256(retouch.befores(self.edition)[page][0]))
         elif checker in ("likeness", "setting"):
             parts += [q.fingerprint("", "") for q in design.questions(self.bible, self.book, self.edition, page) if q.checker == checker]
         return digest(parts)
@@ -109,6 +114,11 @@ class Review:
             # a page is covered once every character or place on it has been compared
             waiting = {(q.checker, q.pages[0]) for q in self.questions() if q.checker in ("likeness", "setting") and q.name not in kept}
             covered |= {(c, p): self._basis(c, p) for c, _, p in designs if (c, p) not in waiting}
+        for checker, check in (("count", counts.check), ("retouch", retouch.check)):
+            answers = {p: kept[f"{checker}-{p}"] for p in self.edition.pages if f"{checker}-{p}" in kept}
+            if answers:
+                seen += check(self.edition, answers)
+                covered |= {(checker, p): self._basis(checker, p) for p in answers}
         if "reader" in kept:
             seen += reader.check(self.edition, kept["reader"], kept.get("reader-compared"))
             covered |= {("reader", p): self._basis("reader", p) for p in self.edition.pages}

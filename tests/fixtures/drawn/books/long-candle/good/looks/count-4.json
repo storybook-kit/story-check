@@ -1,0 +1,26 @@
+{
+ "format": 2,
+ "question": "count-4",
+ "pages": [
+  "4"
+ ],
+ "fingerprint": "e4895ae511d3c1efccd800af30b063e01f64de1f27a126cbbacf8ee7e15e9254",
+ "images": {
+  "4.png": "cef81d6ea431911c1ad2b6cd88059dcf80027b7c09e7c7fa24e6e35a7bb2818e"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-31",
+ "cost_usd": 0.0434112,
+ "answer": {
+  "counts": [
+   {
+    "words": "with three stairs up to it",
+    "thing": "stairs",
+    "said": 3,
+    "seen": 3,
+    "all_shown": true
+   }
+  ]
+ }
+}

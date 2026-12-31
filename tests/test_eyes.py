@@ -48,13 +48,13 @@ class Asking(unittest.TestCase):
         with agent(FIXTURES / "nothing-wrong.json"):
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             first = json.loads(out)
-            self.assertEqual((first["due"], first["cost_usd"]), ([], 9.0))
+            self.assertEqual((first["due"], first["cost_usd"]), ([], 11.5))
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             self.assertEqual(json.loads(out)["cost_usd"], 0)
         page = root / "books/long-candle/good/3.png"
         page.write_bytes(page.read_bytes() + b"changed")
         _, out, _ = cli("-s", root, "plan", "long-candle/good")
-        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "lettering-3", "likeness-nib-3", "reader"])
+        self.assertEqual([line.split()[1] for line in out.splitlines()[:-1]], ["picture-3", "lettering-3", "likeness-nib-3", "count-3", "reader"])
 
     def test_a_second_reading_that_misses_a_fault_does_not_close_it(self):
         root = copy_of(self, "drawn")
