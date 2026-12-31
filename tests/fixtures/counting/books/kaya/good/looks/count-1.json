@@ -1,0 +1,41 @@
+{
+ "format": 2,
+ "question": "count-1",
+ "pages": [
+  "1"
+ ],
+ "fingerprint": "fe73f497ceb2b2de804a1c97abfd97d1428157c9b87f81a3f13a57c1f5685d14",
+ "images": {
+  "1.png": "c6f8bb2bf7969ead935f795de04a2ec0a51e462fa90de84f302d596bad88e6d6"
+ },
+ "model": "opus",
+ "effort": "medium",
+ "date": "2026-12-31",
+ "cost_usd": 0.047417600000000004,
+ "answer": {
+  "counts": [
+   {
+    "words": "with all ten of her legs waving",
+    "thing": "Kaya's legs (eight walking legs and two claws)",
+    "said": 10,
+    "seen": 10,
+    "counted": [
+     "left 1 (top left walking leg)",
+     "left 2",
+     "left 3",
+     "left 4 (bottom left walking leg, drawn just apart from the body)",
+     "right 1 (top right walking leg)",
+     "right 2",
+     "right 3",
+     "right 4 (bottom right walking leg, drawn just apart from the body)",
+     "left claw",
+     "right claw"
+    ],
+    "left_out": [
+     "two eye stalks with black eyes in the middle of the top of the body: these are eye stalks, not legs"
+    ],
+    "all_shown": true
+   }
+  ]
+ }
+}

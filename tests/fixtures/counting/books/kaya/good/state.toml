@@ -1,0 +1,5 @@
+[edition]
+kind = "storybook"
+
+[edition.pages]
+1 = "1.png"

@@ -1,0 +1,24 @@
+{
+ "format": 2,
+ "findings": [
+  {
+   "key": "1e82116515",
+   "checker": "count",
+   "at": "4",
+   "about": "3",
+   "kind": "count",
+   "wrong": "The words say \"tree stairs up to it\": 3 stairs leading up to the blue door (the words say \"tree\", which looks like a typo for \"three\"). The agent counted 5: bottom stair (1st, widest), 2nd stair from bottom, 3rd stair from bottom, 4th stair from bottom, top stair (5th, right under the door); left out: the grass line, which isn't a stair, the house's floor and wall, which aren't stairs.",
+   "grade": "DISTRACTS",
+   "believes": "A child who counts may find 5, not 3, and ask which is right.",
+   "repair": "Count them yourself on the painting the page was made from, by the list above, before anything is mended. An agent miscounts too: if there are 3, nothing is wrong. Only if there are 5, paint 3 or change the words.",
+   "rule": "",
+   "also": [],
+   "basis": {
+    "4": "8b93662ffe59c5aa9e12d53049cda9822d5ab3f88b36dd0b5caf162cea6d4870"
+   },
+   "status": "open",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
+  }
+ ]
+}
