@@ -154,6 +154,8 @@ class Review:
             reasons.append(f"page {page} is in the state table and has no picture file")
         for page in sorted(set(self.edition.pages) - pages):
             reasons.append(f"page {page} has a picture file and no row in the state table")
+        if "retouch" in self.checkers:
+            reasons += retouch.missing(self.edition)
         due = self.due()
         if due:
             reasons.append("not looked at since the last change: " + ", ".join(q.name for q in due))

@@ -62,11 +62,26 @@ class Retouching(unittest.TestCase):
         root, _ = self.mended(meant="")
         self.assertIn("not written down", retouch.question(book.load(root, "long-candle").editions["good"], "4").prompt)
 
-    def test_a_missing_picture_before_is_an_error(self):
+    def test_a_picture_before_that_is_not_here_keeps_the_gate_closed(self):
         root, folder = self.mended()
         (folder / "before/4.png").unlink()
+        self.assertIsNone(retouch.question(book.load(root, "long-candle").editions["good"], "4"))
+        code, out, _ = cli("-s", root, "gate", "long-candle/good")
+        self.assertEqual(code, 1)
+        self.assertIn("page 4: the picture before its mend", out)
+
+    def test_a_wrong_entry_is_named(self):
+        root, folder = self.mended()
+        state = folder / "state.toml"
+        state.write_text(state.read_text().replace('4 = { file = "before/4.png", meant = "the fifth stair painted out" }', "4 = 7"))
         with self.assertRaises(ValueError):
             retouch.befores(book.load(root, "long-candle").editions["good"])
+
+    def test_only_pages_whose_words_number_something_are_asked(self):
+        e = book.load(FIXTURES / "drawn", "long-candle").editions["good"]
+        b = book.load(FIXTURES / "drawn", "long-candle")
+        self.assertEqual([p for p in e.pages if counts.question(b, e, p)], ["3", "4"])
+        self.assertEqual(counts.claims("Chapter 1 begins on page 0."), [])
 
     def test_damage_and_an_undone_mend_are_findings(self):
         answer = {"mend": "partly", "mend_note": "one extra leg is still there",

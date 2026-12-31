@@ -114,7 +114,9 @@ A mend is looked at when the edition names the picture it replaced, in `state.to
 5 = { file = "before/p005.webp", meant = "two of the crab's legs painted out, so she has ten" }
 ```
 
-`meant` says what the mend was for; without it every difference is asked for. The look is asked again when either picture changes.
+`meant` says what the mend was for; without it every difference is asked for, and a page may then be given as the file alone (`6 = "before/p006.webp"`). The file is found like a page in `[edition.pages]`: from the edition's folder, with `~` for the home folder. The look is asked again when either picture changes; a picture before that is not on this computer keeps the gate closed.
+
+`count` asks only of pages whose words, as the state table gives them, name a number of two or more; an edition whose table gives no words asks of every page once the book's text names one.
 
 **The agent never sees the state table.** It gets the names and looks of what the bible knows, and neutral questions such as "at which end are the steps highest?". It reports what is drawn, and the program compares. An agent that is told what to find tends to find it.
 

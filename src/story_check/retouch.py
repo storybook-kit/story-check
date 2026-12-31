@@ -33,21 +33,28 @@ SCHEMA = obj(mend=choice(("done", "partly", "not-done", "nothing-was-meant")), m
 
 
 def befores(edition):
-    """{page: (file, what was meant)} of the pages the edition says were mended. Raises ValueError for a file that is not there."""
+    """{page: (file, what was meant)} of the pages the edition says were mended. The file is read like a page's: from the
+    edition's folder, `~` for the home folder. A file that is not on this computer is kept, so that the gate can say so.
+    Raises ValueError for an entry that is neither a file name nor a table with one."""
     out = {}
     for page, entry in edition.info.get("before", {}).items():
         page = str(page)
-        name, meant = (entry, "") if isinstance(entry, str) else (entry.get("file", ""), entry.get("meant", ""))
-        path = (edition.folder / Path(name).expanduser()).absolute()
-        if not name or not path.is_file():
-            raise ValueError(f"{edition.folder}/state.toml: before {page}: {path} does not exist")
-        out[page] = (path, meant.strip())
+        name, meant = (entry, "") if isinstance(entry, str) else (entry.get("file"), entry.get("meant", "")) if isinstance(entry, dict) else (None, None)
+        if not isinstance(name, str) or not name or not isinstance(meant, str):
+            raise ValueError(f"{edition.folder}/state.toml: before {page}: give a file name, or {{ file = \"...\", meant = \"...\" }} with both as text")
+        out[page] = ((edition.folder / Path(name).expanduser()).absolute(), meant.strip())
     return out
 
 
+def missing(edition):
+    """The pages whose picture before is not on this computer: their mend cannot be looked at."""
+    return [f"page {page}: the picture before its mend, {file}, is not on this computer" for page, (file, _) in befores(edition).items() if not file.is_file()]
+
+
 def question(edition, page):
+    """None for a page that was not mended, or whose picture before is not here (`missing` names it)."""
     before = befores(edition).get(page)
-    if before is None or page not in edition.pages:
+    if before is None or page not in edition.pages or not before[0].is_file():
         return None
     file, meant = before
     said = f"The mend was meant to do this: {meant}. " if meant else "What the mend was meant to change is not written down: name every difference. "

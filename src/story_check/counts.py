@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from .eyes import Question
-from .findings import Finding
+from .findings import Finding, page_of
 from .schema import FLAG, NUMBER, TEXT, array, obj
 
 CHECKER = "count"
@@ -45,14 +45,30 @@ def claims(text):
             continue
         n = m["n"].lower()
         number = NUMBERS.get(n) or int(n)
+        if number < 2:
+            continue
         start, end = max(0, m.start() - 40), min(len(text), m.end() + 20)
         out.append((number, thing, " ".join(text[start:end].split())))
     return out
 
 
+def _words(edition, page):
+    """What the state table says is printed on a page, or None when it does not say."""
+    rows = [r for r in edition.pictures if page_of(r["at"]) == page and "words" in r]
+    if not rows:
+        return None
+    return " ".join(w for r in rows for w in ([r["words"]] if isinstance(r["words"], str) else r["words"]))
+
+
 def question(book, edition, page):
-    """None when the text numbers nothing that can be seen, or the page has no picture file."""
-    if page not in edition.pages or not claims(book.text):
+    """None when the page has no picture file, or its words number nothing that can be seen. Where the state table gives
+    the words of the page, only those are searched; otherwise the whole text is, and every page is asked."""
+    if page not in edition.pages:
+        return None
+    if not edition.pictures or not any("words" in r for r in edition.pictures):
+        if not claims(book.text):
+            return None
+    elif not claims(_words(edition, page) or ""):
         return None
     prompt = PROMPT + (" " + edition.info["shown"] if edition.info.get("shown") else "")
     return Question(f"count-{page}", prompt, [edition.pages[page]], SCHEMA, [page], CHECKER)

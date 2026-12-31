@@ -48,7 +48,7 @@ class Asking(unittest.TestCase):
         with agent(FIXTURES / "nothing-wrong.json"):
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             first = json.loads(out)
-            self.assertEqual((first["due"], first["cost_usd"]), ([], 11.5))
+            self.assertEqual((first["due"], first["cost_usd"]), ([], 10.0))
             _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes")
             self.assertEqual(json.loads(out)["cost_usd"], 0)
         page = root / "books/long-candle/good/3.png"
