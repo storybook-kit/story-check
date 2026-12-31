@@ -114,7 +114,7 @@ A mend is looked at when the edition names the picture it replaced, in `state.to
 5 = { file = "before/p005.webp", meant = "two of the crab's legs painted out, so she has ten" }
 ```
 
-`meant` says what the mend was for; without it every difference is asked for, and a page may then be given as the file alone (`6 = "before/p006.webp"`). The file is found like a page in `[edition.pages]`: from the edition's folder, with `~` for the home folder. The look is asked again when either picture or `meant` changes, and a finding about a change that a corrected `meant` now names closes once the new look no longer reports it; a picture before that is not on this computer keeps the gate closed.
+`meant` says what the mend was for; without it every difference is asked for, and a page may then be given as the file alone (`6 = "before/p006.webp"`). The file is found like a page in `[edition.pages]`: from the edition's folder, with `~` for the home folder. Taking a page's entry out of the table (the page was put back as it was, or painted anew) closes what the look found on it. The look is asked again when either picture or `meant` changes, and a finding about a change that a corrected `meant` now names closes once the new look no longer reports it; a picture before that is not on this computer keeps the gate closed.
 
 `count` asks only of pages whose words, as the state table gives them, name a number of two or more; an edition whose table gives no words asks of every page once the book's text names one.
 
