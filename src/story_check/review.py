@@ -121,6 +121,9 @@ class Review:
             if answers:
                 seen += check(self.edition, answers)
                 covered |= {(checker, p): self._basis(checker, p) for p in answers}
+        # a page whose entry was taken out of [edition.before] is no longer a mend: what was found on it is gone with it
+        listed = retouch.befores(self.edition)
+        covered |= {("retouch", p): "not a mend" for p in self.edition.pages if p not in listed}
         if "reader" in kept:
             seen += reader.check(self.edition, kept["reader"], kept.get("reader-compared"))
             covered |= {("reader", p): self._basis("reader", p) for p in self.edition.pages}

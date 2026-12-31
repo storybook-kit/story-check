@@ -137,5 +137,19 @@ class Retouching(unittest.TestCase):
         self.assertEqual([f for f in json.loads(out)["findings"] if f["checker"] == "retouch"], [])
 
 
+    def test_a_page_taken_out_of_the_table_leaves_nothing_open(self):
+        root, folder = self.mended(meant="the fifth stair painted out")
+        said = Path(self.enterContext(tempfile.TemporaryDirectory())) / "smear.json"
+        said.write_text(json.dumps({"answer": {"mend": "done", "mend_note": "", "changes": [
+            {"where": "the door", "kind": "smear", "what": "the door is smeared", "grade": "DISTRACTS"}]}, "cost_usd": 0.5}))
+        with agent(said):
+            cli("-s", root, "run", "long-candle/good", "--eyes", "--checker", "retouch")
+        state = folder / "state.toml"
+        state.write_text(state.read_text().split("\n[edition.before]")[0])     # the page was put back as it was
+        with agent(FIXTURES / "nothing-wrong.json"):
+            _, out, _ = cli("-s", root, "--json", "run", "long-candle/good", "--eyes", "--checker", "retouch")
+        self.assertEqual([f for f in json.loads(out)["findings"] if f["checker"] == "retouch"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
